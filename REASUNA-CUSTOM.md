@@ -24,6 +24,7 @@
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）
 - `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`；已有配置不动）
+- `/usr/share/luci/menu.d/luci-app-tr069kit.json`、`/usr/share/rpcd/acl.d/luci-app-tr069kit.json`、`/www/luci-static/resources/view/tr069kit/overview.js`（「服务 → TR-069 拦截套件」页：网页改承载 VLAN、跑自检、拉起/关闭/重建承载，只新增不改现有页面）
 
 ### VLAN 与管理网路由（两个旋钮，都不写死）
 

@@ -1,0 +1,13 @@
+{
+	"admin/services/tr069kit": {
+		"title": "TR-069 拦截套件",
+		"order": 62,
+		"action": {
+			"type": "view",
+			"path": "tr069kit/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-tr069kit" ]
+		}
+	}
+}

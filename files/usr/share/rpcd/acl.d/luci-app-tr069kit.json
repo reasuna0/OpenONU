@@ -1,0 +1,19 @@
+{
+	"luci-app-tr069kit": {
+		"description": "TR-069 intercept kit: carrier VLAN and status control",
+		"read": {
+			"uci": [ "network", "easycwmp" ],
+			"ubus": {
+				"file": [ "read", "stat", "exec" ]
+			},
+			"file": {
+				"/tmp/tr069-boot.log": [ "read" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"file": [ "exec", "write" ]
+			}
+		}
+	}
+}
