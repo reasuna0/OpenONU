@@ -18,12 +18,27 @@
 - `/usr/sbin/easycwmp`（7 处 `tr069_guard_log` 拦截补丁）、`/usr/sbin/easycwmpd`
 - `/etc/init.d/easycwmpd`（屏蔽 `init_device_info` 身份覆盖；`boot()` 改为不启动，交给 `tr069-up.sh`）
 - `/usr/share/easycwmp/{defaults,functions/*,tr069/udhcpc.default.script}`
-- `/usr/share/udhcpc/default.script`（`pon0.46` 只加运营商管理网段路由，不抢默认路由）
+- `/usr/share/udhcpc/default.script`（`pon0.46` 上**不抢默认路由**，也不再写死任何管理网段；路由由 `tr069-up.sh` / `tr069-on.sh` 按实际 DNS 与 ACS 地址补 `/24`）
 - `/usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh`
 - `/etc/rc.local`（开机钩子：`tr069-up.sh`）
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）
 - `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`；已有配置不动）
+
+### VLAN 与管理网路由（两个旋钮，都不写死）
+
+承载 VLAN 由 uci 决定，改一处即可同时作用于 netifd 路径和手工路径：
+
+```sh
+uci set network.tr069dev.vid='46'      # 本省管理 VLAN
+uci set network.tr069dev.name='pon0.46'
+uci set network.tr069.device='pon0.46'  # 与上面 name 保持一致
+uci commit network
+```
+
+- 路由：`pon0.46` 永远不抢默认路由。`tr069-up.sh`（开机）和 `tr069-on.sh`（手工）会按**实际拿到的 DNS** 和**ACS 解析结果**各补一条 `/24`；解析不到时回退读 `/etc/hosts` 里手工映射的地址。所以 hosts 拦截模式下不用另外配网段路由。
+- 如果 ACS 与 DHCP 段**跨 `/24`**（不在同一网段），脚本补的 `/24` 不够，请自己加静态路由，例如：
+  `ip route add 10.200.0.0/16 via <DHCP 下发的网关> dev pon0.46`（写进 `/etc/rc.local` 可在开机自动生效）。
 
 ### 不含的个人参数（公开仓库不存放）
 

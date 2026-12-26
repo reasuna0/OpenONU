@@ -21,9 +21,7 @@ setup_interface() {
 		if [ "$interface" = "pon0.46" ]; then
 			# TR069/ITMS 专用 WAN：只把运营商管理网段路由过去，绝不抢默认路由
 			echo "udhcpc: itms route via: $router"
-			for i in $router ; do
-				ip route add 10.200.0.0/16 via $i dev $interface 2>/dev/null
-			done
+			# 管理网路由不写死：由 tr069-up.sh / tr069-on.sh 按实际 DNS 与 ACS 地址补 /24
 		else
 			echo "udhcpc: setting default routers: $router"
 

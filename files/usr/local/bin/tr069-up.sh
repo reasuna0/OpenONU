@@ -47,6 +47,10 @@ ACSIP=""
 if [ -n "$ACSHOST" ] && [ -n "$DNS" ]; then
 	ACSIP=$(nslookup "$ACSHOST" "$DNS" 2>/dev/null | sed -n "s/.*Address: //p" | tail -1)
 fi
+# 解析不到就用 /etc/hosts 里手工映射的地址（拦截模式），据此补 /24 路由，不写死管理网段
+if [ -z "$ACSIP" ] && [ -n "$ACSHOST" ]; then
+	ACSIP=$(awk -v h="$ACSHOST" '$0 ~ h && $1 !~ /^(127\.|0\.0\.0\.0|#)/ {print $1; exit}' /etc/hosts 2>/dev/null)
+fi
 echo "$(date) acs=$ACSIP host=$ACSHOST" >> $LOG
 [ -n "$ACSIP" ] && r24 "$ACSIP"
 
