@@ -1,0 +1,13 @@
+{
+	"admin/services/cloudsim": {
+		"title": "CloudSim（小翼管家）",
+		"order": 61,
+		"action": {
+			"type": "view",
+			"path": "cloudsim/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-cloudsim" ]
+		}
+	}
+}

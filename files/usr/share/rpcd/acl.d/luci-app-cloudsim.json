@@ -1,0 +1,26 @@
+{
+	"luci-app-cloudsim": {
+		"description": "Grant access to CloudSim smart gateway client configuration",
+		"read": {
+			"uci": [ "pon", "network", "easycwmp" ],
+			"ubus": {
+				"file": [ "read", "stat" ],
+				"service": [ "list" ]
+			},
+			"file": {
+				"/etc/config/cloudsim": [ "read" ],
+				"/etc/cloudsim.conf": [ "read" ],
+				"/tmp/cloudsim.log": [ "read" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"file": [ "write" ],
+				"rc": [ "init" ]
+			},
+			"file": {
+				"/etc/config/cloudsim": [ "write" ]
+			}
+		}
+	}
+}

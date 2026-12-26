@@ -1,0 +1,86 @@
+# reasuna 分支自定义内容（刷机/更新后免手工恢复）
+
+本分支基于上游 `OpenONU/OpenONU`（当前 `cea63ed`），在仓库根目录新增 `files/`（OpenWrt rootfs overlay，构建时由 `include/image.mk` 的 `prepare_rootfs` 自动拷入固件），把以下三块内容直接烧进固件，刷机/更新后无需再手工恢复：
+
+1. **TR-069 拦截版 easycwmp**（含 LuCI 页面）
+2. **小翼管家 cloudsim 25 + LuCI 管理页**
+3. **Aurora 主题 + 自定义配置/背景/hub 资产**
+
+> `files/` 对所有矩阵设备生效（AN7581 / AN7583，均为 aarch64）；cloudsim / easycwmpd 二进制为 aarch64。
+> 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
+
+---
+
+## 1. TR-069 拦截版（easycwmp 1.8.6-r2 补丁版）
+
+烧入固件的文件：
+
+- `/usr/sbin/easycwmp`（7 处 `tr069_guard_log` 拦截补丁）、`/usr/sbin/easycwmpd`
+- `/etc/init.d/easycwmpd`（屏蔽 `init_device_info` 身份覆盖；`boot()` 改为不启动，交给 `tr069-up.sh`）
+- `/usr/share/easycwmp/{defaults,functions/*,tr069/udhcpc.default.script}`
+- `/usr/share/udhcpc/default.script`（`pon0.46` 只加运营商管理网段路由，不抢默认路由）
+- `/usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh`
+- `/etc/rc.local`（开机钩子：`tr069-up.sh`）
+- `/etc/config/easycwmp`（**个人字段已清空**）
+- `/etc/config/tr069-kit/README.txt`（说明）
+- `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`、`/etc/hosts` 拦截行；已有配置不动）
+
+### 不含的个人参数（公开仓库不存放）
+
+以下字段在 `files/etc/config/easycwmp` 里为空字符串，**需要在光猫上自行填写**：
+
+| 字段 | 用途 |
+|---|---|
+| `easycwmp.@device[0].serial_number` | 本机序列号 |
+| `easycwmp.@local[0].username` / `password` | ConnectionRequest 认证 |
+| `easycwmp.@acs[0].username` / `password` | ACS 认证 |
+| `easycwmp.@local[0].provisioning_code` | 如有则填 |
+
+- 保留的非个人配置：ACS URL（拦截目标 `http://itmsdevacs.jltele.com:9090/ACS-server/ACS`）、`manufacturer=FiberHome` / `oui=64B2B4` / `product_class=HG5582A`、`/etc/hosts` 的 `10.200.1.9 itmsdevacs.jltele.com` 拦截映射。
+- 代码里不含 SN / 账号密码 / PPPoE / LOID / MAC 等个人或设备参数（`tr069-up.sh`、`tr069-on.sh` 从 uci 的 ACS URL 动态取域名）。
+- `sysupgrade` 保留配置时，设备上已有的 `/etc/config/easycwmp`（带你的个人参数）会原样保留；只有全新刷机（如 `-n`）才会用清空版，需要重新填写。
+
+自检：`sh /usr/local/bin/tr069-check.sh`
+铁律：`easycwmp.@local[0].enable` 平时保持 0，开机由 `tr069-up.sh` 动态设 1 再 `restart easycwmpd`。
+
+---
+
+## 2. 小翼管家 cloudsim 25 + LuCI 管理页
+
+- `/usr/local/bin/cloudsim`（v25，3342488 B，md5 `efa43a573698c2fe8980f9b5ff1ddf90`）
+- `/etc/init.d/cloudsim`（procd，START=98，日志 `/tmp/cloudsim.log`，首次构建自动 enable）
+- LuCI 管理页：`/usr/share/luci/menu.d/luci-app-cloudsim.json`、`/usr/share/rpcd/acl.d/luci-app-cloudsim.json`、`/www/luci-static/resources/view/cloudsim/overview.js`（服务 → CloudSim（小翼管家））
+- `/etc/config/cloudsim`（**DevToken / DevID 已清空**）
+
+### 不含的个人参数
+
+- `option devtoken ''`、`option devid ''` 为空（不含任何个人令牌/设备 ID）。
+- `sysupgrade` 保留配置时设备上已有 `/etc/config/cloudsim` 会保留；全新刷机后请到 LuCI「服务 → CloudSim（小翼管家）」页面填入自己的 DevToken / DevID（或写入 `/etc/cloudsim.conf`）。
+
+---
+
+## 3. Aurora 主题 + 自定义配置
+
+- 主题本体 `luci-theme-aurora 1.4.4`：`/www/luci-static/aurora/**`（CSS/fonts/images/patches）、`/usr/share/ucode/luci/template/themes/aurora/*`、`/www/luci-static/resources/{menu-aurora.js,router-aurora.js}`
+- `luci-app-aurora-config 1.2.5` + 中文包：`/usr/libexec/rpcd/luci.aurora`、`/usr/share/aurora/**`、`/usr/share/luci/menu.d/luci-app-aurora.json`、`/usr/share/rpcd/acl.d/luci-app-aurora.json`、`/www/luci-static/resources/{aurora,preload,utils,view/aurora}/**`、`/usr/lib/lua/luci/i18n/aurora-config.zh-cn.lmo`
+- 自定义配置与资产：
+  - `/etc/config/aurora`（来源 `hub:krjyw9fx` DerEste / amber-sand；背景 `aurora-main-bg.png` / `aurora-login-bg.png`；自定义 logo/图标 `shengya.*`、`whiteday-school.*`）
+  - `/etc/aurora/{device.key,device.hash,pre-hub-backup.conf}`（hub 设备身份，保留以免 hub 认成新设备）
+  - `/www/luci-static/aurora/images/**`（10 个 `hub-*` 资产 + 两张背景图 + 自传图片 + 主题默认图）
+  - `/www/luci-static/aurora/patches/admin.css`（遥测卡片 `--onu-*` 兜底样式）
+  - `/etc/sysupgrade.conf.d/aurora-device`（升级时保留 `/etc/aurora/device.key|hash`）
+- `/etc/uci-defaults/86_reasuna_aurora`：首次启动把 LuCI 主题设为 Aurora（`luci.main.mediaurlbase=/luci-static/aurora` + `luci.themes.Aurora`）。
+  - 不走覆盖整份 `/etc/config/luci` 的方式，避免冲掉上游以后新增的字段。
+
+---
+
+## 首次刷机后需要做的事（仅全新刷机时）
+
+1. 进入 LuCI（已默认 Aurora 主题）
+2. 「服务 → CloudSim（小翼管家）」填 DevToken / DevID 并启动
+3. 在 TR-069 页面 / uci 填 `easycwmp` 的序列号与 ACS 认证字段，`sh /usr/local/bin/tr069-check.sh` 自检（拦截层应 = 7）
+4. （按需）配置其它个人网络参数（PPPoE、WAN MAC、端口转发/DMZ 等，本仓库不含）
+
+## 云编译
+
+在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU AN7581 & AN7583 Firmware (Linux 7.4)` 即可，构建出的固件自动带上以上三块内容。

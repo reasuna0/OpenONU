@@ -1,0 +1,35 @@
+# easycwmp (TR-069 intercept build)
+# 个人参数（SN / ACS 账号密码 / ConnectionRequest 账号密码）已清空：
+#   - sysupgrade 保留配置时，设备上已有的 /etc/config/easycwmp 会保留；
+#   - 全新刷机后，请在 LuCI（TR-069 页面）或 uci 里填回本机 SerialNumber 与 ACS 凭据。
+# 铁律：enable 平时保持 0，开机由 /usr/local/bin/tr069-up.sh 动态置 1 后启动 easycwmpd。
+
+config local
+	option enable '0'
+	option port '7547'
+	option ubus_socket '/var/run/ubus/ubus.sock'
+	option date_format '%FT%T%z'
+	option username ''
+	option password ''
+	option authentication 'Digest'
+	option logging_level '3'
+	option provisioning_code ''
+	option interface 'tr069'
+
+config acs
+	option url 'http://itmsdevacs.jltele.com:9090/ACS-server/ACS'
+	option username ''
+	option password ''
+	option periodic_enable '1'
+	option periodic_interval '43200'
+	option periodic_time '0001-01-01T00:00:00Z'
+
+config device
+	option manufacturer 'FiberHome'
+	option oui '64B2B4'
+	option product_class 'HG5582A'
+	option serial_number ''
+	option hardware_version 'V4.2.0'
+	option software_version 'V4.20.M5000'
+
+config ctl 'ctl'

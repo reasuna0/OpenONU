@@ -1,0 +1,4 @@
+# 开机拉起 TR-069：tr069 承载 (pon0.46) 由 tr069-up.sh 手工 ifup + easycwmpd 上报
+# 注意：全程不得 ifdown/ifup/reload wan
+[ -x /usr/local/bin/tr069-up.sh ] && (setsid /usr/local/bin/tr069-up.sh >/dev/null 2>&1 &)
+exit 0

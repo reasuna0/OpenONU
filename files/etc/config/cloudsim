@@ -1,0 +1,6 @@
+# cloudsim (小翼管家) 设备身份已清空：不含任何个人 DevToken / DevID
+# sysupgrade 保留配置时，设备上已有的 /etc/config/cloudsim 会保留；
+# 全新刷机后请在 LuCI「服务 → CloudSim（小翼管家）」页面填入自己的 DevToken / DevID。
+config device 'device'
+	option devtoken ''
+	option devid ''
