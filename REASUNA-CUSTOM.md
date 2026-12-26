@@ -23,7 +23,7 @@
 - `/etc/rc.local`（开机钩子：`tr069-up.sh`）
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）
-- `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`、`/etc/hosts` 拦截行；已有配置不动）
+- `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`；已有配置不动）
 
 ### 不含的个人参数（公开仓库不存放）
 
@@ -32,12 +32,13 @@
 | 字段 | 用途 |
 |---|---|
 | `easycwmp.@device[0].serial_number` | 本机序列号 |
+| `easycwmp.@acs[0].url` | 本省运营商 ACS URL（各省不同，已留空） |
 | `easycwmp.@local[0].username` / `password` | ConnectionRequest 认证 |
 | `easycwmp.@acs[0].username` / `password` | ACS 认证 |
 | `easycwmp.@local[0].provisioning_code` | 如有则填 |
 
-- 保留的非个人配置：ACS URL（拦截目标 `http://itmsdevacs.jltele.com:9090/ACS-server/ACS`）、`manufacturer=FiberHome` / `oui=64B2B4` / `product_class=HG5582A`、`/etc/hosts` 的 `10.200.1.9 itmsdevacs.jltele.com` 拦截映射。
-- 代码里不含 SN / 账号密码 / PPPoE / LOID / MAC 等个人或设备参数（`tr069-up.sh`、`tr069-on.sh` 从 uci 的 ACS URL 动态取域名）。
+- 仓库里**不含任何 ACS 地址/域名或 hosts 拦截映射**（ACS URL 与域名各省不同）；只保留通用机型标识 `manufacturer=FiberHome` / `oui=64B2B4` / `product_class=HG5582A`（如与你省份不符可自行改）。
+- 代码里不含 SN / ACS URL / 账号密码 / PPPoE / LOID / MAC 等个人、设备或运营商参数（`tr069-up.sh`、`tr069-on.sh` 从 uci 的 `easycwmp.@acs[0].url` 动态取 ACS 域名与解析地址；需要 hosts 拦截时请在光猫上自行添加 `<假地址> <ACS域名>` 一行）。
 - `sysupgrade` 保留配置时，设备上已有的 `/etc/config/easycwmp`（带你的个人参数）会原样保留；只有全新刷机（如 `-n`）才会用清空版，需要重新填写。
 
 自检：`sh /usr/local/bin/tr069-check.sh`
@@ -78,7 +79,7 @@
 
 1. 进入 LuCI（已默认 Aurora 主题）
 2. 「服务 → CloudSim（小翼管家）」填 DevToken / DevID 并启动
-3. 在 TR-069 页面 / uci 填 `easycwmp` 的序列号与 ACS 认证字段，`sh /usr/local/bin/tr069-check.sh` 自检（拦截层应 = 7）
+3. 在 TR-069 页面 / uci 填 `easycwmp` 的序列号、本省 ACS URL、ACS 与 ConnectionRequest 认证字段；如本省需要 hosts 拦截，加 `<假地址> <ACS域名>`；`sh /usr/local/bin/tr069-check.sh` 自检（拦截层应 = 7）
 4. （按需）配置其它个人网络参数（PPPoE、WAN MAC、端口转发/DMZ 等，本仓库不含）
 
 ## 云编译

@@ -1,5 +1,5 @@
 #!/bin/sh
-# First-boot defaults for the baked-in TR-069 intercept kit (no personal parameters).
+# First-boot defaults for the baked-in TR-069 intercept kit (no personal/carrier parameters).
 # Runs once on first boot of a freshly flashed image; existing settings are left untouched.
 
 # 1) network: tr069 interface on VLAN 46 (auto=0, never default route)
@@ -32,9 +32,5 @@ uci commit network
 	uci set firewall.blk7547.family='ipv4'
 	uci commit firewall
 }
-
-# 3) hosts: hijack the ACS hostname to a dummy address (used by the intercept kit)
-grep -q 'itmsdevacs.jltele.com' /etc/hosts 2>/dev/null || \
-	echo '10.200.1.9 itmsdevacs.jltele.com' >> /etc/hosts
 
 exit 0
