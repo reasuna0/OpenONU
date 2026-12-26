@@ -19,7 +19,7 @@
 - `/etc/init.d/easycwmpd`（屏蔽 `init_device_info` 身份覆盖；`boot()` 改为不启动，交给 `tr069-up.sh`）
 - `/usr/share/easycwmp/{defaults,functions/*,tr069/udhcpc.default.script}`
 - `/usr/share/udhcpc/default.script`（`pon0.46` 上**不抢默认路由**，也不再写死任何管理网段；路由由 `tr069-up.sh` / `tr069-on.sh` 按实际 DNS 与 ACS 地址补 `/24`）
-- `/usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh`
+- `/usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh`、`/usr/local/bin/tr069-web.sh`（Web 页唯一执行入口，只放行这一条路径）
 - `/etc/rc.local`（开机钩子：`tr069-up.sh`）
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）

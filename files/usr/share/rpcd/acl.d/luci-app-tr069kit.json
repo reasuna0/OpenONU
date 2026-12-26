@@ -4,7 +4,7 @@
 		"read": {
 			"uci": [ "network", "easycwmp" ],
 			"ubus": {
-				"file": [ "read", "stat", "exec" ]
+				"file": [ "read", "stat" ]
 			},
 			"file": {
 				"/tmp/tr069-boot.log": [ "read" ]
@@ -12,7 +12,10 @@
 		},
 		"write": {
 			"ubus": {
-				"file": [ "exec", "write" ]
+				"file": [ "exec" ]
+			},
+			"file": {
+				"/usr/local/bin/tr069-web.sh": [ "exec" ]
 			}
 		}
 	}
