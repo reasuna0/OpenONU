@@ -21,7 +21,7 @@
 }
 uci commit network
 
-# 2) firewall: reject CWMP port 7547 from WAN
+# 2) firewall: reject TCP 7547 from WAN (不被外网直连管理口)
 [ -z "$(uci -q get firewall.blk7547.name)" ] && {
 	uci set firewall.blk7547='rule'
 	uci set firewall.blk7547.name='Block-7547-WAN'
