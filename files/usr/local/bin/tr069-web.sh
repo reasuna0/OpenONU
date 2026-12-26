@@ -1,6 +1,7 @@
 #!/bin/sh
 # /usr/local/bin/tr069-web.sh —— LuCI「TR-069 拦截套件」页的唯一执行入口
 # 用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>
+#       tr069-web.sh conf sn=<SN> acs_url=<URL> acs_user=.. acs_pass=.. cr_user=.. cr_pass=.. provision=..
 # 只把这一条路径授给 Web（ACL 只 grant 本脚本），不放开任意命令执行。
 
 case "$1" in
@@ -17,6 +18,29 @@ vid)
 	uci set network.tr069dev.vid="$v" && uci commit network || { echo "写入 uci 失败"; exit 2; }
 	echo "已写入 network.tr069dev.vid=$v（点『重建承载』后生效）"
 	;;
+conf)
+	shift
+	for kv in "$@"; do
+		k="${kv%%=*}"
+		v="${kv#*=}"
+		case "$k" in
+		sn)        p='easycwmp.@device[0].serial_number' ;;
+		acs_url)   p='easycwmp.@acs[0].url' ;;
+		acs_user)  p='easycwmp.@acs[0].username' ;;
+		acs_pass)  p='easycwmp.@acs[0].password' ;;
+		cr_user)   p='easycwmp.@local[0].username' ;;
+		cr_pass)   p='easycwmp.@local[0].password' ;;
+		provision) p='easycwmp.@local[0].provisioning_code' ;;
+		*)         echo "未知字段：$k"; continue ;;
+		esac
+		if uci set "$p=$v"; then
+			echo "已写入 $k"
+		else
+			echo "写入失败：$k"
+		fi
+	done
+	uci commit easycwmp && echo "已提交 easycwmp 配置（下次开机/服务重启后上报生效）"
+	;;
 check) exec /usr/local/bin/tr069-check.sh ;;
 on) exec /usr/local/bin/tr069-on.sh ;;
 off) exec /usr/local/bin/tr069-off.sh ;;
@@ -26,7 +50,7 @@ rebuild)
 	/usr/local/bin/tr069-on.sh
 	;;
 *)
-	echo "用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>"
+	echo "用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>|conf <k=v ...>"
 	exit 1
 	;;
 esac

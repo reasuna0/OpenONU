@@ -47,7 +47,15 @@ return view.extend({
 		var devName = uciStr(uci.get('network', 'tr069dev', 'name')) || 'pon0.46';
 		var proto = uciStr(uci.get('network', 'tr069', 'proto')) || 'dhcp';
 		var auto = uciStr(uci.get('network', 'tr069', 'auto'));
+
+		var sn = uciStr(uci.get_first('easycwmp', 'device', 'serial_number'));
 		var acsUrl = uciStr(uci.get_first('easycwmp', 'acs', 'url'));
+		var acsUser = uciStr(uci.get_first('easycwmp', 'acs', 'username'));
+		var acsPass = uciStr(uci.get_first('easycwmp', 'acs', 'password'));
+		var crUser = uciStr(uci.get_first('easycwmp', 'local', 'username'));
+		var crPass = uciStr(uci.get_first('easycwmp', 'local', 'password'));
+		var provision = uciStr(uci.get_first('easycwmp', 'local', 'provisioning_code'));
+		var enable = uciStr(uci.get_first('easycwmp', 'local', 'enable'));
 
 		var up = statusText.indexOf(' inet ') >= 0;
 
@@ -77,13 +85,36 @@ return view.extend({
 			});
 		}
 
-		var vidInput = E('input', {
-			type: 'text',
-			class: 'cbi-input-text',
-			style: 'width:90px',
-			placeholder: '46'
-		});
-		vidInput.value = vid;
+		function textInput(value, placeholder, width) {
+			var el = E('input', {
+				type: 'text',
+				class: 'cbi-input-text',
+				style: 'width:' + (width || '100%'),
+				placeholder: placeholder || ''
+			});
+			el.value = value || '';
+			return el;
+		}
+
+		function passInput(value, placeholder) {
+			var el = E('input', {
+				type: 'text',
+				class: 'cbi-input-text',
+				style: 'width:100%;max-width:420px',
+				placeholder: placeholder || ''
+			});
+			el.value = value || '';
+			return el;
+		}
+
+		var vidInput = textInput(vid, '46', '90px');
+		var snInput = textInput(sn, '本机序列号（SN）', '100%;max-width:420px');
+		var urlInput = textInput(acsUrl, 'http://<ACS域名或IP>:9090/ACS-server/ACS', '100%;max-width:620px');
+		var acsUserInput = textInput(acsUser, 'ACS 用户名', '100%;max-width:300px');
+		var acsPassInput = passInput(acsPass, 'ACS 密码');
+		var crUserInput = textInput(crUser, 'ConnectionRequest 用户名', '100%;max-width:300px');
+		var crPassInput = passInput(crPass, 'ConnectionRequest 密码');
+		var provInput = textInput(provision, 'provisioning_code（可留空）', '100%;max-width:300px');
 
 		function saveVid() {
 			var v = vidInput.value.trim();
@@ -102,11 +133,37 @@ return view.extend({
 			});
 		}
 
+		function saveConf() {
+			var url = urlInput.value.trim();
+			if (url && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(url)) {
+				notify('ACS 地址需要以 http:// 或 https:// 开头', 'danger');
+				return Promise.resolve();
+			}
+			var args = [
+				'conf',
+				'sn=' + snInput.value.trim(),
+				'acs_url=' + url,
+				'acs_user=' + acsUserInput.value.trim(),
+				'acs_pass=' + acsPassInput.value,
+				'cr_user=' + crUserInput.value.trim(),
+				'cr_pass=' + crPassInput.value,
+				'provision=' + provInput.value.trim()
+			];
+			outPre.textContent = '### 保存 ACS / 设备标识\n写入 uci 中…';
+			return call(args).then(function(r) {
+				outPre.textContent = '### 保存 ACS / 设备标识\n' + (outText(r) || '（无输出）');
+				notify('已保存并提交 easycwmp 配置', 'info');
+			}).catch(function(err) {
+				outPre.textContent = '### 保存 ACS / 设备标识\n失败：' + err;
+				notify('写入失败：' + err, 'danger');
+			});
+		}
+
 		return E('div', { class: 'cbi-map' }, [
 			E('h2', {}, 'TR-069 拦截套件'),
 			E('div', { class: 'cbi-map-descr' }, [
-				'本页只管承载（pon0 上的 VLAN 子接口）与套件的自检/拉起，不碰 WAN、不抢默认路由。',
-				' ACS 地址、序列号、ACS / ConnectionRequest 账号密码请到「服务 → EasyCwmp (TR-069)」页填写。'
+				'本页把原先「EasyCwmp (TR-069)」的配置一起收进来了：承载 VLAN、ACS 参数、设备标识、自检与承载控制都在这一页。',
+				' 不碰 WAN、不抢默认路由。'
 			]),
 
 			E('div', { class: 'cbi-section' }, [
@@ -130,9 +187,12 @@ return view.extend({
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
-					E('label', { class: 'cbi-value-title' }, 'ACS 地址'),
-					E('div', { class: 'cbi-value-field', style: 'font-family:monospace' },
-						acsUrl || '（未填写，去 EasyCwmp 页填）')
+					E('label', { class: 'cbi-value-title' }, 'easycwmp enable'),
+					E('div', { class: 'cbi-value-field' }, [
+						E('strong', {}, enable === '1' ? '1（上报中）' : '0（平时应为 0）'),
+						E('div', { class: 'cbi-value-description' },
+							'开机由 tr069-up.sh 动态置 1 再启 easycwmpd；不要在自检不通过时手工常开。')
+					])
 				]),
 				E('div', { class: 'cbi-value' }, [
 					E('label', { class: 'cbi-value-title' }, '开机日志'),
@@ -140,6 +200,58 @@ return view.extend({
 						E('pre', {
 							style: 'white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;background:#111;color:#ddd;padding:8px;border-radius:4px;font-size:12px'
 						}, tailText(logText, 20) || '（暂无日志）')
+					])
+				])
+			]),
+
+			E('div', { class: 'cbi-section' }, [
+				E('h3', {}, 'ACS 与设备标识'),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, '序列号 SN'),
+					E('div', { class: 'cbi-value-field' }, [
+						snInput,
+						E('div', { class: 'cbi-value-description' }, '写入 easycwmp.@device[0].serial_number')
+					])
+				]),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, 'ACS 地址'),
+					E('div', { class: 'cbi-value-field' }, [
+						urlInput,
+						E('div', { class: 'cbi-value-description' }, '写入 easycwmp.@acs[0].url；各省不同，主机名部分会用于自动取 ACS 网段路由')
+					])
+				]),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, 'ACS 认证'),
+					E('div', { class: 'cbi-value-field' }, [
+						acsUserInput,
+						' ',
+						acsPassInput,
+						E('div', { class: 'cbi-value-description' }, '对应 easycwmp.@acs[0].username / password')
+					])
+				]),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, '反向连接'),
+					E('div', { class: 'cbi-value-field' }, [
+						crUserInput,
+						' ',
+						crPassInput,
+						E('div', { class: 'cbi-value-description' }, 'ConnectionRequest 认证，对应 easycwmp.@local[0].username / password')
+					])
+				]),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, 'provisioning_code'),
+					E('div', { class: 'cbi-value-field' }, [
+						provInput,
+						E('div', { class: 'cbi-value-description' }, '一般由 ACS 下发，可留空')
+					])
+				]),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, ''),
+					E('div', { class: 'cbi-value-field' }, [
+						E('button', {
+							class: 'cbi-button cbi-button-save',
+							click: function() { saveConf(); }
+						}, '保存 ACS / 设备标识')
 					])
 				])
 			]),
@@ -206,7 +318,8 @@ return view.extend({
 				E('div', { class: 'cbi-value-description' }, [
 					E('p', {}, '① 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
 					E('p', {}, '② hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
-					E('p', {}, '③ 若 ACS 与 DHCP 段跨 /24：手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev pon0.46。')
+					E('p', {}, '③ 若 ACS 与 DHCP 段跨 /24：手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev pon0.46。'),
+					E('p', {}, '④ 原先「EasyCwmp (TR-069)」菜单已隐藏（其页面文件仍在，直接访问 URL 依然可用），所有常用项都在本页。')
 				])
 			])
 		]);
