@@ -33,7 +33,7 @@ return view.extend({
 	load: function() {
 		return Promise.all([
 			uci.load('network').catch(function() { return null; }),
-			uci.load('easycwmp').catch(function() { return null; }),
+			uci.load('tr069').catch(function() { return null; }),
 			fs.read(LOG).catch(function() { return ''; }),
 			fs.exec(HELPER, [ 'status' ]).catch(function() { return null; })
 		]);
@@ -48,14 +48,14 @@ return view.extend({
 		var proto = uciStr(uci.get('network', 'tr069', 'proto')) || 'dhcp';
 		var auto = uciStr(uci.get('network', 'tr069', 'auto'));
 
-		var sn = uciStr(uci.get_first('easycwmp', 'device', 'serial_number'));
-		var acsUrl = uciStr(uci.get_first('easycwmp', 'acs', 'url'));
-		var acsUser = uciStr(uci.get_first('easycwmp', 'acs', 'username'));
-		var acsPass = uciStr(uci.get_first('easycwmp', 'acs', 'password'));
-		var crUser = uciStr(uci.get_first('easycwmp', 'local', 'username'));
-		var crPass = uciStr(uci.get_first('easycwmp', 'local', 'password'));
-		var provision = uciStr(uci.get_first('easycwmp', 'local', 'provisioning_code'));
-		var enable = uciStr(uci.get_first('easycwmp', 'local', 'enable'));
+		var sn = uciStr(uci.get_first('tr069', 'device', 'serial_number'));
+		var acsUrl = uciStr(uci.get_first('tr069', 'acs', 'url'));
+		var acsUser = uciStr(uci.get_first('tr069', 'acs', 'username'));
+		var acsPass = uciStr(uci.get_first('tr069', 'acs', 'password'));
+		var crUser = uciStr(uci.get_first('tr069', 'local', 'username'));
+		var crPass = uciStr(uci.get_first('tr069', 'local', 'password'));
+		var provision = uciStr(uci.get_first('tr069', 'local', 'provisioning_code'));
+		var enable = uciStr(uci.get_first('tr069', 'local', 'enable'));
 
 		var up = statusText.indexOf(' inet ') >= 0;
 
@@ -169,7 +169,7 @@ return view.extend({
 			outPre.textContent = '### 保存 ACS / 设备标识\n写入 uci 中…';
 			return call(args).then(function(r) {
 				outPre.textContent = '### 保存 ACS / 设备标识\n' + (outText(r) || '（无输出）');
-				notify('已保存并提交 easycwmp 配置', 'info');
+				notify('已保存并提交 TR-069 配置', 'info');
 			}).catch(function(err) {
 				outPre.textContent = '### 保存 ACS / 设备标识\n失败：' + err;
 				notify('写入失败：' + err, 'danger');
@@ -204,11 +204,11 @@ return view.extend({
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
-					E('label', { class: 'cbi-value-title' }, 'easycwmp enable'),
+					E('label', { class: 'cbi-value-title' }, 'TR-069 上报使能（tr069）'),
 					E('div', { class: 'cbi-value-field' }, [
 						E('strong', {}, enable === '1' ? '1（上报中）' : '0（平时应为 0）'),
 						E('div', { class: 'cbi-value-description' },
-							'开机由 tr069-up.sh 动态置 1 再启 easycwmpd；不要在自检不通过时手工常开。')
+							'开机由 tr069-up.sh 动态置 1 再启 tr069d；不要在自检不通过时手工常开。')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
@@ -250,14 +250,14 @@ return view.extend({
 					E('label', { class: 'cbi-value-title' }, '序列号 SN'),
 					E('div', { class: 'cbi-value-field' }, [
 						snInput,
-						E('div', { class: 'cbi-value-description' }, '写入 easycwmp.@device[0].serial_number')
+						E('div', { class: 'cbi-value-description' }, '写入 tr069.@device[0].serial_number')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
 					E('label', { class: 'cbi-value-title' }, 'ACS 地址'),
 					E('div', { class: 'cbi-value-field' }, [
 						urlInput,
-						E('div', { class: 'cbi-value-description' }, '写入 easycwmp.@acs[0].url；各省不同，主机名部分会用于自动取 ACS 网段路由')
+						E('div', { class: 'cbi-value-description' }, '写入 tr069.@acs[0].url；各省不同，主机名部分会用于自动取 ACS 网段路由')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
@@ -266,7 +266,7 @@ return view.extend({
 						acsUserInput,
 						' ',
 						acsPassInput,
-						E('div', { class: 'cbi-value-description' }, '对应 easycwmp.@acs[0].username / password')
+						E('div', { class: 'cbi-value-description' }, '对应 tr069.@acs[0].username / password')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
@@ -275,7 +275,7 @@ return view.extend({
 						crUserInput,
 						' ',
 						crPassInput,
-						E('div', { class: 'cbi-value-description' }, 'ConnectionRequest 认证，对应 easycwmp.@local[0].username / password')
+						E('div', { class: 'cbi-value-description' }, 'ConnectionRequest 认证，对应 tr069.@local[0].username / password')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
@@ -338,11 +338,11 @@ return view.extend({
 			E('div', { class: 'cbi-section' }, [
 				E('h3', {}, '说明'),
 				E('div', { class: 'cbi-value-description' }, [
-					E('p', {}, '① 承载接口名固定为 ' + devName + '：取自 network.tr069dev.name，改 VLAN 只改 vid，名字不变；各脚本与 easycwmp 都按 uci 里的名字取地址，不再写死。'),
+					E('p', {}, '① 承载接口名固定为 ' + devName + '：取自 network.tr069dev.name，改 VLAN 只改 vid，名字不变；各脚本与 tr069 都按 uci 里的名字取地址，不再写死。'),
 					E('p', {}, '② 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
 					E('p', {}, '③ hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
 					E('p', {}, '④ 若 ACS 与 DHCP 段跨 /24：可手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev ' + devName + '。'),
-					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」的独立菜单与页面已删除（不是隐藏）：menu.d / acl.d / view 三个文件都不在镜像里，由 uci-defaults 的 86_reasuna_no_easycwmp_ui 首启兜底清理；EasyCwmp 本体与配置照常工作，界面只剩本页。')
+					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」的独立菜单与页面已删除（不是隐藏）：menu.d / acl.d / view 三个文件都不在镜像里，由 uci-defaults 的 86_reasuna_no_tr069_ui 首启兜底清理；EasyCwmp 本体与配置照常工作，界面只剩本页。')
 				])
 			])
 		]);

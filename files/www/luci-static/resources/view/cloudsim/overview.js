@@ -92,7 +92,7 @@ return view.extend({
 		return Promise.all([
 			uci.load('pon').catch(function() { return null; }),
 			uci.load('network').catch(function() { return null; }),
-			uci.load('easycwmp').catch(function() { return null; }),
+			uci.load('tr069').catch(function() { return null; }),
 			fs.read('/etc/config/cloudsim').catch(function() { return null; }),
 			fs.read('/etc/cloudsim.conf').catch(function() { return null; }),
 			fs.read('/tmp/cloudsim.log').catch(function() { return null; }),
@@ -118,8 +118,8 @@ return view.extend({
 		var hwver = uciStr(uci.get('pon', 'line0_omci', 'hardware_version'));
 		var fwver = uciStr(uci.get('pon', 'line0_omci', 'software_version'));
 		var lanip = uciStr(uci.get('network', 'lan', 'ipaddr')).replace(/\/.*$/, '');
-		var sn = uciStr(uci.get_first('easycwmp', 'device', 'serial_number'));
-		var oui = uciStr(uci.get_first('easycwmp', 'device', 'oui'));
+		var sn = uciStr(uci.get_first('tr069', 'device', 'serial_number'));
+		var oui = uciStr(uci.get_first('tr069', 'device', 'oui'));
 
 		var statusText;
 		if (svc.running)

@@ -7,7 +7,7 @@
 
 . /lib/functions.sh
 . /usr/share/libubox/jshn.sh
-. /usr/share/easycwmp/defaults
+. /usr/share/tr069/defaults
 
 UCI_GET="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} get"
 UCI_SET="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} set"
@@ -21,14 +21,14 @@ UCI_REVERT="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} revert"
 UCI_CHANGES="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} changes"
 UCI_BATCH="/sbin/uci -q ${UCI_CONFIG_DIR:+-c $UCI_CONFIG_DIR} batch"
 
-DOWNLOAD_DIR="/tmp/easycwmp_download"
-EASYCWMP_PROMPT="easycwmp>"
-set_fault_tmp_file="/tmp/.easycwmp_set_fault_tmp"
-apply_service_tmp_file="/tmp/.easycwmp_apply_service"
-set_command_tmp_file="/tmp/.easycwmp_set_command_tmp"
-FUNCTION_PATH="/usr/share/easycwmp/functions"
-NOTIF_PARAM_VALUES="/tmp/.easycwmp_notif_param_value"
-easycwmp_config_changed=""
+DOWNLOAD_DIR="/tmp/tr069_download"
+TR069_PROMPT="tr069>"
+set_fault_tmp_file="/tmp/.tr069_set_fault_tmp"
+apply_service_tmp_file="/tmp/.tr069_apply_service"
+set_command_tmp_file="/tmp/.tr069_set_command_tmp"
+FUNCTION_PATH="/usr/share/tr069/functions"
+NOTIF_PARAM_VALUES="/tmp/.tr069_notif_param_value"
+tr069_config_changed=""
 uci_change_packages=""
 uci_change_services=""
 g_fault_code=""
@@ -62,7 +62,7 @@ E_DOWNLOAD_FAIL_COMPLETE_DOWNLOAD="17"
 E_DOWNLOAD_FAIL_FILE_CORRUPTED="18"
 E_DOWNLOAD_FAIL_FILE_AUTHENTICATION="19"
 
-easycwmp_usage() {
+tr069_usage() {
 cat << EOF
 USAGE: $1 command [parameter] [values]
 command:
@@ -137,7 +137,7 @@ json_get_opt() {
 			;;
 		end)
 			action="end"
-			echo "$EASYCWMP_PROMPT"
+			echo "$TR069_PROMPT"
 			;;
 		update_value_change)
 			action="update_value_change"
@@ -213,7 +213,7 @@ case "$1" in
 		action="check_value_change"
 		;;
 	*)
-		easycwmp_usage $0
+		tr069_usage $0
 		;;
 esac
 
@@ -312,7 +312,7 @@ handle_action() {
 	if [ "$action" = "upload" ]; then 
 
 		local up_url="$__arg1"
-		SERIAL_NUMBER=`$UCI_GET easycwmp.@device[0].serial_number`
+		SERIAL_NUMBER=`$UCI_GET tr069.@device[0].serial_number`
 
 		[ "$__arg3" != "" -o "$__arg4" != "" ] && up_url=`echo "$__arg1" | sed -e "s@://@://$__arg3:$__arg4\@@g"`
 
@@ -384,8 +384,8 @@ handle_action() {
 				common_json_output_fault "" "$fault_code"
 			fi
 		elif [ "$__arg1" = "1 Firmware Upgrade Image" ]; then
-			local gr_backup=`grep "^/etc/easycwmp/\.backup\.xml" /etc/sysupgrade.conf`
-			[ -z $gr_backup ] && echo "/etc/easycwmp/.backup.xml" >> /etc/sysupgrade.conf
+			local gr_backup=`grep "^/etc/tr069/\.backup\.xml" /etc/sysupgrade.conf`
+			[ -z $gr_backup ] && echo "/etc/tr069/.backup.xml" >> /etc/sysupgrade.conf
 			dwfile=`ls $DOWNLOAD_DIR`
 			if [ "$dwfile" != "" ]; then
 				dwfile="$DOWNLOAD_DIR/$dwfile"
@@ -468,7 +468,7 @@ handle_action() {
 						fi
 					done < $set_command_tmp_file
 					common_uci_change_packages_lookup
-					$UCI_SET easycwmp.@acs[0].parameter_key="$__arg1"
+					$UCI_SET tr069.@acs[0].parameter_key="$__arg1"
 					common_json_output_status "1"
 				fi
 				if [ "$action" = "apply_notification" ]; then
@@ -485,7 +485,7 @@ handle_action() {
 		return
 	fi
 	if [ "$action" = "apply_object" ]; then
-		$UCI_SET easycwmp.@acs[0].parameter_key="$__arg1"
+		$UCI_SET tr069.@acs[0].parameter_key="$__arg1"
 		$UCI_COMMIT
 		return
 	fi
@@ -546,7 +546,7 @@ handle_action() {
 	fi
 	
 	if [ "$action" = "json_input" ]; then
-		echo "$EASYCWMP_PROMPT"
+		echo "$TR069_PROMPT"
 		while read CMD; do
 			[ -z "$CMD" ] && continue
 			json_get_opt "$CMD"

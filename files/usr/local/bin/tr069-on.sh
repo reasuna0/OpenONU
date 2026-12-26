@@ -27,7 +27,7 @@ r24() {
 { for d in $DNS; do echo "nameserver $d"; done; echo "nameserver 223.5.5.5"; } > /etc/resolv.conf
 echo "--- addr ---"; ip -4 addr show $IF | grep inet
 echo "--- dns ---"; cat /etc/resolv.conf
-ACSURL=$(uci -q get easycwmp.@acs[0].url 2>/dev/null)
+ACSURL=$(uci -q get tr069.@acs[0].url 2>/dev/null)
 ACSHOST=$(echo "$ACSURL" | sed -e 's|^[A-Za-z][A-Za-z0-9+.-]*://||' -e 's|/.*$||' -e 's|:.*$||')
 echo "--- resolve ---"
 if [ -n "$ACSHOST" ]; then

@@ -1,16 +1,16 @@
 #!/bin/sh
 # /usr/local/bin/tr069-up.sh
-# 开机拉起 TR-069 承载（接口名取自 uci network.tr069dev.name，默认 pon0-tr069）+ 启 easycwmpd；不碰 wan、不 reload。
+# 开机拉起 TR-069 承载（接口名取自 uci network.tr069dev.name，默认 pon0-tr069）+ 启 tr069d；不碰 wan、不 reload。
 LOG=/tmp/tr069-boot.log
 IF=$(uci -q get network.tr069dev.name 2>/dev/null)
 [ -n "$IF" ] || IF=pon0-tr069
 echo "$(date) tr069-up start ($IF)" >> $LOG
 
 # 0) 包内补丁文件同步（apk 重装/换固件后自动恢复，无需手工 restore）
-[ -f /usr/share/easycwmp/tr069/udhcpc.default.script ] && \
-	cp -f /usr/share/easycwmp/tr069/udhcpc.default.script /usr/share/udhcpc/default.script 2>/dev/null
+[ -f /usr/share/tr069/scripts/udhcpc.default.script ] && \
+	cp -f /usr/share/tr069/scripts/udhcpc.default.script /usr/share/udhcpc/default.script 2>/dev/null
 
-# 0.1) easycwmpd 的旧 soname 兼容软链（libubox/libubus 升级后按现存 .so 自动重建）
+# 0.1) tr069d 的旧 soname 兼容软链（libubox/libubus 升级后按现存 .so 自动重建）
 fixlib() {
 	want="$1"; prefix="$2"; real=""
 	for x in /lib/${prefix}.so.*; do
@@ -43,7 +43,7 @@ r24() {
 [ -n "$DNS" ] && r24 "$DNS"
 
 # 3) 从 uci 的 ACS URL 取域名（不写死运营商域名），解析后按实际地址补路由
-ACSURL=$(uci -q get easycwmp.@acs[0].url 2>/dev/null)
+ACSURL=$(uci -q get tr069.@acs[0].url 2>/dev/null)
 ACSHOST=$(echo "$ACSURL" | sed -e 's|^[A-Za-z][A-Za-z0-9+.-]*://||' -e 's|/.*$||' -e 's|:.*$||')
 ACSIP=""
 if [ -n "$ACSHOST" ] && [ -n "$DNS" ]; then
@@ -57,6 +57,6 @@ echo "$(date) acs=$ACSIP host=$ACSHOST" >> $LOG
 [ -n "$ACSIP" ] && r24 "$ACSIP"
 
 # 4) 起服务
-uci set easycwmp.@local[0].enable="1"; uci commit easycwmp
-/etc/init.d/easycwmpd restart >> $LOG 2>&1
+uci set tr069.@local[0].enable="1"; uci commit tr069
+/etc/init.d/tr069d restart >> $LOG 2>&1
 echo "$(date) tr069-up done" >> $LOG

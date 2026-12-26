@@ -10,7 +10,7 @@ common_get_parameter_notification() {
 	local p ntype len maxlen=0
 	
 	for ntype in "active:2" "passive:1" "none:0"; do
-		local list_notif=`$UCI_GET easycwmp.@notifications[0].${ntype%:*}`
+		local list_notif=`$UCI_GET tr069.@notifications[0].${ntype%:*}`
 		for p in $list_notif; do
 			if [ "$p" = "$_parm" ]; then
 				_val=${ntype#*:}
@@ -40,18 +40,18 @@ common_remove_parameter_notification() {
 	for ntype in active passive none; do
 		case $_parm in
 			*.)
-			local list_del=`$UCI_GET easycwmp.@notifications[0].$ntype`
+			local list_del=`$UCI_GET tr069.@notifications[0].$ntype`
 			local del
 			for del in $list_del; do
 				case $del in
 					$_parm*)
-					$UCI_DEL_LIST easycwmp.@notifications[0].$ntype=$del 2>/dev/null
+					$UCI_DEL_LIST tr069.@notifications[0].$ntype=$del 2>/dev/null
 					;;
 				esac
 			done
 			;;
 			*)
-			$UCI_DEL_LIST easycwmp.@notifications[0].$ntype=$_parm 2>/dev/null
+			$UCI_DEL_LIST tr069.@notifications[0].$ntype=$_parm 2>/dev/null
 			;;
 		esac
 	done
@@ -60,9 +60,9 @@ common_remove_parameter_notification() {
 common_set_parameter_notification() {
 	local _parm="$1"
 	local _val="$2"
-	local tmp=`$UCI_GET easycwmp.@notifications[0] 2>/dev/null`
+	local tmp=`$UCI_GET tr069.@notifications[0] 2>/dev/null`
 	if [ "$tmp" = "" ]; then
-		$UCI_ADD easycwmp notifications 2>&1 >/dev/null
+		$UCI_ADD tr069 notifications 2>&1 >/dev/null
 	else
 		common_remove_parameter_notification $_parm
 	fi
@@ -70,17 +70,17 @@ common_set_parameter_notification() {
 	common_get_parameter_notification notif $_parm
 	[ "$notif" = "$_val" ] && return
 	if [ "$_val" -eq "1" ]; then
-		$UCI_ADD_LIST easycwmp.@notifications[0].passive="$_parm" 2>&1 >/dev/null
+		$UCI_ADD_LIST tr069.@notifications[0].passive="$_parm" 2>&1 >/dev/null
 	elif [ "$_val" -eq "2" ]; then
-		$UCI_ADD_LIST easycwmp.@notifications[0].active="$_parm" 2>&1 >/dev/null
+		$UCI_ADD_LIST tr069.@notifications[0].active="$_parm" 2>&1 >/dev/null
 	elif [ "$_val" -eq "0" ]; then
-		local list_prm="`$UCI_GET easycwmp.@notifications[0].active` `$UCI_GET easycwmp.@notifications[0].passive`"
+		local list_prm="`$UCI_GET tr069.@notifications[0].active` `$UCI_GET tr069.@notifications[0].passive`"
 		for prm in $list_prm; do
 			case $prm in
 				*.)
 				case $_parm in
 					$prm*)
-					$UCI_ADD_LIST easycwmp.@notifications[0].none="$_parm" 2>&1 >/dev/null
+					$UCI_ADD_LIST tr069.@notifications[0].none="$_parm" 2>&1 >/dev/null
 					break
 					;;
 				esac
@@ -121,10 +121,10 @@ common_get_inform_deviceid()
 	local msg
 
 	json_init
-	json_add_string "manufacturer" "`$UCI_GET easycwmp.@device[0].manufacturer 2> /dev/null`"
-	json_add_string "oui" "`$UCI_GET easycwmp.@device[0].oui 2> /dev/null`"
-	json_add_string "product_class" "`$UCI_GET easycwmp.@device[0].product_class 2> /dev/null`"
-	json_add_string "serial_number" "`$UCI_GET easycwmp.@device[0].serial_number 2> /dev/null`"
+	json_add_string "manufacturer" "`$UCI_GET tr069.@device[0].manufacturer 2> /dev/null`"
+	json_add_string "oui" "`$UCI_GET tr069.@device[0].oui 2> /dev/null`"
+	json_add_string "product_class" "`$UCI_GET tr069.@device[0].product_class 2> /dev/null`"
+	json_add_string "serial_number" "`$UCI_GET tr069.@device[0].serial_number 2> /dev/null`"
 
 	json_close_object
 	local msg=`json_dump`
@@ -169,8 +169,8 @@ common_uci_change_packages_lookup() {
 	changes=`$UCI_CHANGES | cut -d. -f1`
 	for ch in $changes; do
 		ch=${ch//[+-]/}
-		if [ "$ch" = "easycwmp" ]; then
-			easycwmp_config_changed="1"
+		if [ "$ch" = "tr069" ]; then
+			tr069_config_changed="1"
 			continue;
 		fi
 		if [ "${uci_change_packages//$ch/}" = "$uci_change_packages" ]; then
@@ -200,18 +200,18 @@ common_restart_services() {
 			common_rec_append_uci_track_services $package
 		done
 		for service in $uci_change_services; do
-			[ "$service" = "easycwmpd" ] && continue
+			[ "$service" = "tr069d" ] && continue
 			/etc/init.d/$service restart
 		done
 	else
 		for package in $uci_change_packages; do
-			[ "$package" = "easycwmp" ] && continue
+			[ "$package" = "tr069" ] && continue
 			ubus call uci commit "{\"config\": \"$package\"}"
 		done
 	fi
 }
 
-##### common entries called by easycwmp.sh #####
+##### common entries called by tr069.sh #####
 common_entry_get_value() {
 	local param="$1"
 	g_fault_code=$E_INVALID_PARAMETER_NAME
@@ -893,7 +893,7 @@ common_json_output_status() {
 	json_init
 	json_add_string "status" "$status"
 	[ -n "$instance" ] && json_add_string "instance" "$instance"
-	[ "$easycwmp_config_changed" = "1" ] && json_add_string "config_load" "1"
+	[ "$tr069_config_changed" = "1" ] && json_add_string "config_load" "1"
 	json_close_object
 	local msg=`json_dump`
 	echo "$msg"

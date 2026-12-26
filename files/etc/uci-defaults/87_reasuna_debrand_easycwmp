@@ -1,0 +1,34 @@
+#!/bin/sh
+# 首启兜底：把固件里旧的 easycwmp 品牌文件全部清掉（overlay 只能新增，删不掉打包进来的旧文件）
+# 功能由 tr069（CLI）/tr069d（守护进程）/tr069（uci 配置）/usr/share/tr069 接管
+
+NEW_CFG=/etc/config/tr069
+ALIAS=/etc/config/tr069cfg	# 仅给 cloudsim 用：它读 OUI/SN 的两处字符串是等长二进制补丁，必须指向这个 8 字符名
+
+# 1) 旧配置迁移：只搬 section 内容，文件名换成 tr069
+if [ -f /etc/config/easycwmp ]; then
+	[ -f "$NEW_CFG" ] || cp -f /etc/config/easycwmp "$NEW_CFG"
+	rm -f /etc/config/easycwmp
+fi
+
+# 2) 旧二进制/脚本/目录
+rm -f /usr/sbin/easycwmp /usr/sbin/easycwmpd /etc/init.d/easycwmpd
+rm -rf /usr/share/easycwmp /etc/easycwmp
+rm -f /etc/rc.d/S*easycwmpd /etc/rc.d/K*easycwmpd /var/run/easycwmp.pid
+rm -f /tmp/easycwmp* /tmp/.easycwmp*
+
+# 3) cloudsim 读取用的别名（软链，一份内容两个名字）
+if [ -f "$NEW_CFG" ] && [ ! -e "$ALIAS" ]; then
+	ln -s tr069 "$ALIAS"
+fi
+
+# 4) sysupgrade 保留清单跟着改名
+if [ -f /etc/sysupgrade.conf ]; then
+	sed -i '/easycwmp/d' /etc/sysupgrade.conf
+	for f in /usr/sbin/tr069 /usr/sbin/tr069d /etc/init.d/tr069d \
+		 /usr/share/tr069 /etc/config/tr069 /etc/config/tr069cfg /etc/config/tr069-kit; do
+		grep -qx "$f" /etc/sysupgrade.conf || echo "$f" >> /etc/sysupgrade.conf
+	done
+fi
+
+exit 0

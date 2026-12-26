@@ -40,13 +40,13 @@ conf)
 		k="${kv%%=*}"
 		v="${kv#*=}"
 		case "$k" in
-		sn)        p='easycwmp.@device[0].serial_number' ;;
-		acs_url)   p='easycwmp.@acs[0].url' ;;
-		acs_user)  p='easycwmp.@acs[0].username' ;;
-		acs_pass)  p='easycwmp.@acs[0].password' ;;
-		cr_user)   p='easycwmp.@local[0].username' ;;
-		cr_pass)   p='easycwmp.@local[0].password' ;;
-		provision) p='easycwmp.@local[0].provisioning_code' ;;
+		sn)        p='tr069.@device[0].serial_number' ;;
+		acs_url)   p='tr069.@acs[0].url' ;;
+		acs_user)  p='tr069.@acs[0].username' ;;
+		acs_pass)  p='tr069.@acs[0].password' ;;
+		cr_user)   p='tr069.@local[0].username' ;;
+		cr_pass)   p='tr069.@local[0].password' ;;
+		provision) p='tr069.@local[0].provisioning_code' ;;
 		*)         echo "未知字段：$k"; continue ;;
 		esac
 		if uci set "$p=$v"; then
@@ -55,7 +55,7 @@ conf)
 			echo "写入失败：$k"
 		fi
 	done
-	uci commit easycwmp && echo "已提交 easycwmp 配置（下次开机/服务重启后上报生效）"
+	uci commit tr069 && echo "已提交 tr069 配置（下次开机/服务重启后上报生效）"
 	;;
 check) exec /usr/local/bin/tr069-check.sh ;;
 on) exec /usr/local/bin/tr069-on.sh ;;

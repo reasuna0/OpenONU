@@ -18,21 +18,21 @@ ipping_get() {
 
 
 ipping_run() {
-	[ "`$UCI_GET_VARSTATE easycwmp.@local[0].DiagnosticsState`" = "Requested" ] && ipping_initiation
-	[ "`$UCI_GET_VARSTATE easycwmp.@local[0].ServerSelectionDiagnosticsState`" = "Requested" ] && ipping_Selection_initiation
+	[ "`$UCI_GET_VARSTATE tr069.@local[0].DiagnosticsState`" = "Requested" ] && ipping_initiation
+	[ "`$UCI_GET_VARSTATE tr069.@local[0].ServerSelectionDiagnosticsState`" = "Requested" ] && ipping_Selection_initiation
 }
 
 ipping_Selection_initiation() {
 	local i res ba stc times sc1 success_count failure_count min_time avg_time max_time avg_time_sum min max State
 	local Selection_avg_time Selection_max_time Selection_min_time FastestHost host
-	[ "`$UCI_GET_VARSTATE easycwmp.@local[0].ServerSelectionProtocol`" != "ICMP" ] && return
-	local hostList=`ipping_get easycwmp.@local[0].SelectionDiagnosticsHostList`
+	[ "`$UCI_GET_VARSTATE tr069.@local[0].ServerSelectionProtocol`" != "ICMP" ] && return
+	local hostList=`ipping_get tr069.@local[0].SelectionDiagnosticsHostList`
 	[ "$hostList" = "" ] && return
-	local cnt=`ipping_get easycwmp.@local[0].ServerSelectionNumberOfRepetitions 1`
+	local cnt=`ipping_get tr069.@local[0].ServerSelectionNumberOfRepetitions 1`
 	local dsize=24
-	local timeout=`ipping_get easycwmp.@local[0].ServerSelectionTimeout 1000`
-	local Interface=`ipping_get easycwmp.@local[0].ServerSelectionInterface`
-	local ProtocolVersion=`ipping_get easycwmp.@local[0].ServerSelectionProtocolVersion`
+	local timeout=`ipping_get tr069.@local[0].ServerSelectionTimeout 1000`
+	local Interface=`ipping_get tr069.@local[0].ServerSelectionInterface`
+	local ProtocolVersion=`ipping_get tr069.@local[0].ServerSelectionProtocolVersion`
 	
 	ind=1;
 	while [ $ind != "0" ]; do
@@ -42,7 +42,7 @@ ipping_Selection_initiation() {
 		[ "$ind" = "0" ] && host=$hostList
 		host=${host//,/}
 		ipping_launch
-		[ -n "$State" ] && { $UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionDiagnosticsState=$State; event_dignostic; return; }
+		[ -n "$State" ] && { $UCI_SET_VARSTATE tr069.@local[0].ServerSelectionDiagnosticsState=$State; event_dignostic; return; }
 		[ "$min_time" = "$DEFAULTIMEMIN" ] && continue
 		[ "$Selection_avg_time" -gt "$avg_time" ]  ||  [ -z "$FastestHost" ] && {
 			FastestHost=$host
@@ -52,38 +52,38 @@ ipping_Selection_initiation() {
 		}
 	done
 
-	[ -z "$FastestHost" ] && { $UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionDiagnosticsState=Error_CannotResolveHostName; event_dignostic; return; }
-	$UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionDiagnosticsState=Complete
-	$UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionFastestHost=$FastestHost
-	$UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionAverageResponseTime=$Selection_avg_time
-	$UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionMinimumResponseTime=$Selection_min_time
-	$UCI_SET_VARSTATE easycwmp.@local[0].ServerSelectionMaximumResponseTime=$Selection_max_time
+	[ -z "$FastestHost" ] && { $UCI_SET_VARSTATE tr069.@local[0].ServerSelectionDiagnosticsState=Error_CannotResolveHostName; event_dignostic; return; }
+	$UCI_SET_VARSTATE tr069.@local[0].ServerSelectionDiagnosticsState=Complete
+	$UCI_SET_VARSTATE tr069.@local[0].ServerSelectionFastestHost=$FastestHost
+	$UCI_SET_VARSTATE tr069.@local[0].ServerSelectionAverageResponseTime=$Selection_avg_time
+	$UCI_SET_VARSTATE tr069.@local[0].ServerSelectionMinimumResponseTime=$Selection_min_time
+	$UCI_SET_VARSTATE tr069.@local[0].ServerSelectionMaximumResponseTime=$Selection_max_time
 	event_dignostic
 }
 
 ipping_initiation() {
 	local i res ba stc times sc1 success_count failure_count min_time avg_time max_time avg_time_sum min max State
 	local avg_time_d min_time_d max_time_d
-	local host=`ipping_get easycwmp.@local[0].Host`
-	local cnt=`ipping_get easycwmp.@local[0].NumberOfRepetitions 3`
-	local dsize=`ipping_get easycwmp.@local[0].DataBlockSize 64`
-	local timeout=`ipping_get easycwmp.@local[0].Timeout 1000`
-	local Interface=`ipping_get easycwmp.@local[0].Interface`
-	local ProtocolVersion=`ipping_get easycwmp.@local[0].ProtocolVersion`
+	local host=`ipping_get tr069.@local[0].Host`
+	local cnt=`ipping_get tr069.@local[0].NumberOfRepetitions 3`
+	local dsize=`ipping_get tr069.@local[0].DataBlockSize 64`
+	local timeout=`ipping_get tr069.@local[0].Timeout 1000`
+	local Interface=`ipping_get tr069.@local[0].Interface`
+	local ProtocolVersion=`ipping_get tr069.@local[0].ProtocolVersion`
 	[ "$host" = "" ] && return
 	ipping_launch
-	[ -n "$State" ] && { $UCI_SET_VARSTATE easycwmp.@local[0].DiagnosticsState=$State; event_dignostic; return; }
+	[ -n "$State" ] && { $UCI_SET_VARSTATE tr069.@local[0].DiagnosticsState=$State; event_dignostic; return; }
 
-	$UCI_SET_VARSTATE easycwmp.@local[0].DiagnosticsState=Complete
-	$UCI_SET_VARSTATE easycwmp.@local[0].SuccessCount=$success_count
-	$UCI_SET_VARSTATE easycwmp.@local[0].FailureCount=$failure_count
-	$UCI_SET_VARSTATE easycwmp.@local[0].AverageResponseTime=$avg_time
-	$UCI_SET_VARSTATE easycwmp.@local[0].MinimumResponseTime=$min_time
-	$UCI_SET_VARSTATE easycwmp.@local[0].MaximumResponseTime=$max_time
+	$UCI_SET_VARSTATE tr069.@local[0].DiagnosticsState=Complete
+	$UCI_SET_VARSTATE tr069.@local[0].SuccessCount=$success_count
+	$UCI_SET_VARSTATE tr069.@local[0].FailureCount=$failure_count
+	$UCI_SET_VARSTATE tr069.@local[0].AverageResponseTime=$avg_time
+	$UCI_SET_VARSTATE tr069.@local[0].MinimumResponseTime=$min_time
+	$UCI_SET_VARSTATE tr069.@local[0].MaximumResponseTime=$max_time
 
-	$UCI_SET_VARSTATE easycwmp.@local[0].AverageResponseTimed=$avg_time_d
-	$UCI_SET_VARSTATE easycwmp.@local[0].MinimumResponseTimed=$min_time_d
-	$UCI_SET_VARSTATE easycwmp.@local[0].MaximumResponseTimed=$max_time_d
+	$UCI_SET_VARSTATE tr069.@local[0].AverageResponseTimed=$avg_time_d
+	$UCI_SET_VARSTATE tr069.@local[0].MinimumResponseTimed=$min_time_d
+	$UCI_SET_VARSTATE tr069.@local[0].MaximumResponseTimed=$max_time_d
 
 
 	event_dignostic
@@ -185,7 +185,7 @@ ipping_stop() {
 	[ -z "$pids" ] && pids=`ps | grep ipping_launch | grep -v grep | grep -v stop | awk '{print $2}'`
 	if [ -n "$pids" ]; then
 		kill -9 $pids 2>/dev/null
-		$UCI_SET_VARSTATE easycwmp.@local[0].DiagnosticsState=None
+		$UCI_SET_VARSTATE tr069.@local[0].DiagnosticsState=None
 	fi
 }
 
