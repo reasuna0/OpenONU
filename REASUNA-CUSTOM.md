@@ -88,7 +88,7 @@ uci commit network
   - `logo_svg` → `hub-logo-71c0f50d9e97.svg`
   - `pwa_apple_touch` → `apple-touch-icon.png`，`pwa_icon_192/512` → `hub-app192/512-*.png`，`favicon_png` → `hub-favicon-*.png`
   - 两张个人背景 `struct_main_bg` / `struct_login_bg` 及其 `lqip` 行已去掉
-- `/etc/aurora/{device.key,device.hash,pre-hub-backup.conf}`（hub 设备身份 + 旧配置备份）与 `/etc/sysupgrade.conf.d/aurora-device` 保留。
+- `/etc/aurora/pre-hub-backup.conf`（旧配置备份）与 `/etc/sysupgrade.conf.d/aurora-device`（升级时保留设备身份）保留；`/etc/aurora/device.key` / `device.hash` **不进仓库**（device.key 是 hub 账号凭据，首次用到 hub 功能时由 `luci.aurora` 自动生成 0600 新身份）。
 - `/www/luci-static/aurora/images/**`：保留主题默认图 + 10 个 `hub-*` 资产；**只移除个人自定义图片**：`aurora-main-bg.png`、`aurora-login-bg.png`、`shengya.png`、`shengya.svg`、`whiteday-school.png`、`whiteday-school.svg`。个人图片单独放在私人素材包里，需要时自行拷回。
 - `/www/luci-static/aurora/patches/admin.css`（遥测卡片 `--onu-*` 兜底样式）保留。
 - `/etc/uci-defaults/86_reasuna_aurora`：首次启动把 LuCI 主题设为 Aurora（`luci.main.mediaurlbase=/luci-static/aurora` + `luci.themes.Aurora`）。
