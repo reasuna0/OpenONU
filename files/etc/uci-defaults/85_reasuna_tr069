@@ -33,4 +33,17 @@ uci commit network
 	uci commit firewall
 }
 
+# 3) cloudsim 读取用的别名（软链，一份内容两个名字）
+if [ -f /etc/config/tr069 ] && [ ! -e /etc/config/tr069cfg ]; then
+	ln -s tr069 /etc/config/tr069cfg
+fi
+
+# 4) sysupgrade 保留清单
+if [ -f /etc/sysupgrade.conf ]; then
+	for f in /usr/sbin/tr069 /usr/sbin/tr069d /etc/init.d/tr069d \
+		 /usr/share/tr069 /etc/config/tr069 /etc/config/tr069cfg /etc/config/tr069-kit; do
+		grep -qx "$f" /etc/sysupgrade.conf || echo "$f" >> /etc/sysupgrade.conf
+	done
+fi
+
 exit 0

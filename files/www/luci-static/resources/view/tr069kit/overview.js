@@ -179,7 +179,7 @@ return view.extend({
 		return E('div', { class: 'cbi-map' }, [
 			E('h2', {}, 'TR-069 拦截套件'),
 			E('div', { class: 'cbi-map-descr' }, [
-				'本页把原先「EasyCwmp (TR-069)」的配置一起收进来了：承载 VLAN、ACS 参数、设备标识、自检与承载控制都在这一页。',
+				'TR-069 的全部常用项都在这一页：承载 VLAN、ACS 参数、设备标识、自检与承载控制。',
 				' 不碰 WAN、不抢默认路由。'
 			]),
 
@@ -342,7 +342,7 @@ return view.extend({
 					E('p', {}, '② 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
 					E('p', {}, '③ hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
 					E('p', {}, '④ 若 ACS 与 DHCP 段跨 /24：可手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev ' + devName + '。'),
-					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」的独立菜单与页面已删除（不是隐藏）：menu.d / acl.d / view 三个文件都不在镜像里，由 uci-defaults 的 86_reasuna_no_tr069_ui 首启兜底清理；EasyCwmp 本体与配置照常工作，界面只剩本页。')
+					E('p', {}, '⑤ 只有一个入口：本页就是 TR-069 的唯一管理界面，镜像里没有第二套独立菜单或页面。')
 				])
 			])
 		]);

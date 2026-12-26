@@ -1,18 +1,15 @@
-TR-069 拦截版 —— 已内建在固件 rootfs（files/ overlay）中
+TR-069 拦截套件 —— 已内建在固件 rootfs（files/ overlay）中
 
-命名（已全量去 easycwmp 品牌，目录/二进制/配置/路径/UA 全部改名）：
+统一命名（目录 / 二进制 / 配置 / 路径 / UA 全部同一套，镜像里没有第二套 TR-069 组件）：
   uci 配置名          tr069（/etc/config/tr069，唯一真配置）
   别名                /etc/config/tr069cfg → tr069（软链，只给 cloudsim 用：它读 OUI/SN 的字符串是
-                      等长二进制补丁，名字必须还是 8 字符；软链让两个名字指向同一份内容）
-  CLI                 /usr/sbin/tr069（原 easycwmp）
-  守护进程            /usr/sbin/tr069d（原 easycwmpd）
+                      等长二进制补丁，名字必须是 8 字符；软链让两个名字指向同一份内容）
+  CLI                 /usr/sbin/tr069
+  守护进程            /usr/sbin/tr069d
   init                /etc/init.d/tr069d
   协议栈数据          /usr/share/tr069/{defaults,functions/*,scripts/udhcpc.default.script}
   备份 XML            /etc/tr069/.backup.xml
   临时/pid/UA/realm   /tmp/tr069_*、/var/run/tr069.pid、User-Agent: tr069、realm@tr069
-  说明：easycwmp 字样只剩在 tr069d 的 DWARF 调试符号里（不参与运行）；
-        tr069d 全部 uci 模板已是 tr069.@xxx，cloudsim 走 tr069cfg 软链。
-        apk 层面的 easycwmp 包已 del，旧文件由 87_reasuna_debrand_easycwmp 首启清理。
 
 随固件提供的文件：
   /usr/sbin/tr069, /usr/sbin/tr069d
@@ -20,11 +17,9 @@ TR-069 拦截版 —— 已内建在固件 rootfs（files/ overlay）中
   /usr/share/tr069/{defaults,functions/*,scripts/udhcpc.default.script}
   /usr/share/udhcpc/default.script
   /usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh
-  /etc/config/tr069（个人字段已清空；tr069cfg 由 87 脚本软链出来）
+  /etc/config/tr069（个人字段已清空）
   /etc/rc.local（开机钩子）
-  /etc/uci-defaults/85_reasuna_tr069（补 network.tr069、firewall.blk7547）
-  /etc/uci-defaults/86_reasuna_no_easycwmp_ui（删旧 LuCI 界面文件）
-  /etc/uci-defaults/87_reasuna_debrand_easycwmp（删旧 easycwmp 品牌文件、迁移配置、软链 tr069cfg、修 sysupgrade 清单）
+  /etc/uci-defaults/85_reasuna_tr069（补 network.tr069、firewall.blk7547，建 tr069cfg 软链，写 sysupgrade 保留清单）
 
 首次刷机后需自行填写（本仓库不含任何个人 / 运营商参数）：
   tr069.@device[0].serial_number       本机序列号
