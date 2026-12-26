@@ -342,7 +342,7 @@ return view.extend({
 					E('p', {}, '② 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
 					E('p', {}, '③ hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
 					E('p', {}, '④ 若 ACS 与 DHCP 段跨 /24：可手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev ' + devName + '。'),
-					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」菜单已隐藏（其页面文件仍在，直接访问 URL 依然可用），所有常用项都在本页。')
+					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」的独立菜单与页面已删除（不是隐藏）：menu.d / acl.d / view 三个文件都不在镜像里，由 uci-defaults 的 86_reasuna_no_easycwmp_ui 首启兜底清理；EasyCwmp 本体与配置照常工作，界面只剩本页。')
 				])
 			])
 		]);

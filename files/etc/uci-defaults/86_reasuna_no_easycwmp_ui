@@ -1,0 +1,15 @@
+#!/bin/sh
+# First-boot cleanup（幂等）：彻底删掉 luci-app-easycwmp 的 LuCI 界面文件（页面/菜单/ACL）。
+# 为什么不用 overlay 覆盖：overlay 只能新增/覆盖，不能删除镜像里已装的文件；
+# 本套件的「TR-069 拦截套件」页已接管 ACS/SN/认证等全部常用项，EasyCwmp 独立页不再保留。
+# easycwmp 本体（/usr/sbin/easycwmp*、/etc/init.d/easycwmpd、/usr/share/easycwmp/functions）保持不动。
+
+rm -f /usr/share/luci/menu.d/luci-app-easycwmp.json
+rm -f /usr/share/rpcd/acl.d/luci-app-easycwmp.json
+rm -rf /www/luci-static/resources/view/easycwmp
+
+# 清 LuCI 缓存，避免删完菜单还残留旧条目
+rm -f /tmp/luci-indexcache* 2>/dev/null
+rm -rf /tmp/luci-modulecache 2>/dev/null
+
+exit 0

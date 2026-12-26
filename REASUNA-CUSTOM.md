@@ -24,7 +24,8 @@
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）
 - `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`；已有配置不动）
-- `/usr/share/luci/menu.d/luci-app-tr069kit.json`、`/usr/share/rpcd/acl.d/luci-app-tr069kit.json`、`/www/luci-static/resources/view/tr069kit/overview.js`（「服务 → TR-069 拦截套件」页，顺序为「当前状态 → ① 承载 VLAN → ② ACS 与设备标识 → ③ 操作 → 说明」；VLAN 段支持「只保存」和「保存并重建（取 DHCP）」，只新增不改现有页面。原「EasyCwmp (TR-069)」菜单已置空隐藏，其配置项全部并入本页；`luci-app-easycwmp` 的页面文件与 ACL 仍保留，直连 URL 依然可用）
+- `/usr/share/luci/menu.d/luci-app-tr069kit.json`、`/usr/share/rpcd/acl.d/luci-app-tr069kit.json`、`/www/luci-static/resources/view/tr069kit/overview.js`（「服务 → TR-069 拦截套件」页，顺序为「当前状态 → ① 承载 VLAN → ② ACS 与设备标识 → ③ 操作 → 说明」；VLAN 段支持「只保存」和「保存并重建（取 DHCP）」。**原「EasyCwmp (TR-069)」的菜单与页面已整体删除**，其配置项全部并入本页）
+- `/etc/uci-defaults/86_reasuna_no_easycwmp_ui`（首启兜底：删掉 `luci-app-easycwmp` 的 menu.d / acl.d / view 三个文件并清 LuCI 缓存；overlay 只能加不能删，所以靠这个脚本清）
 
 ### 承载接口名与 VLAN（名字不跟 VLAN 号走）
 
