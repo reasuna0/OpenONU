@@ -4,7 +4,7 @@
 
 1. **TR-069 拦截版 easycwmp**（含 LuCI 页面）
 2. **小翼管家 cloudsim 25 + LuCI 管理页**
-3. **Aurora 主题 + 自定义配置/背景/hub 资产**
+3. **Aurora 主题（仅主题本体 + 默认配置/默认资产）**
 
 > `files/` 对所有矩阵设备生效（AN7581 / AN7583，均为 aarch64）；cloudsim / easycwmpd 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
@@ -64,14 +64,14 @@
 
 - 主题本体 `luci-theme-aurora 1.4.4`：`/www/luci-static/aurora/**`（CSS/fonts/images/patches）、`/usr/share/ucode/luci/template/themes/aurora/*`、`/www/luci-static/resources/{menu-aurora.js,router-aurora.js}`
 - `luci-app-aurora-config 1.2.5` + 中文包：`/usr/libexec/rpcd/luci.aurora`、`/usr/share/aurora/**`、`/usr/share/luci/menu.d/luci-app-aurora.json`、`/usr/share/rpcd/acl.d/luci-app-aurora.json`、`/www/luci-static/resources/{aurora,preload,utils,view/aurora}/**`、`/usr/lib/lua/luci/i18n/aurora-config.zh-cn.lmo`
-- 自定义配置与资产：
-  - `/etc/config/aurora`（来源 `hub:krjyw9fx` DerEste / amber-sand；背景 `aurora-main-bg.png` / `aurora-login-bg.png`；自定义 logo/图标 `shengya.*`、`whiteday-school.*`）
-  - `/etc/aurora/{device.key,device.hash,pre-hub-backup.conf}`（hub 设备身份，保留以免 hub 认成新设备）
-  - `/www/luci-static/aurora/images/**`（10 个 `hub-*` 资产 + 两张背景图 + 自传图片 + 主题默认图）
-  - `/www/luci-static/aurora/patches/admin.css`（遥测卡片 `--onu-*` 兜底样式）
-  - `/etc/sysupgrade.conf.d/aurora-device`（升级时保留 `/etc/aurora/device.key|hash`）
+- `/etc/config/aurora` 为**主题默认配置**（等同包内 `/usr/share/aurora/default.template`：默认 logo/图标/配色/工具栏）。
+- 仓库**不含任何自定义背景图、自定义图标/logo、hub 资产、hub 设备身份**：
+  - 已移除 `/www/luci-static/aurora/images/` 下的自定义图片（`aurora-*-bg.png`、`shengya.*`、`whiteday-school.*`、`hub-*`），仅保留主题包自带的默认 `logo.svg` / `favicon.ico` / `app-icon-*` / `apple-touch-icon.png` / `network.svg` / `overview.svg` / `software.svg` / `system.svg`。
+  - 已移除 `/etc/aurora/{device.key,device.hash,pre-hub-backup.conf}` 与 `/etc/sysupgrade.conf.d/aurora-device`。
+- `/www/luci-static/aurora/patches/admin.css`（遥测卡片 `--onu-*` 兜底样式，通用样式，非个人内容）保留。
 - `/etc/uci-defaults/86_reasuna_aurora`：首次启动把 LuCI 主题设为 Aurora（`luci.main.mediaurlbase=/luci-static/aurora` + `luci.themes.Aurora`）。
   - 不走覆盖整份 `/etc/config/luci` 的方式，避免冲掉上游以后新增的字段。
+- 你自己的背景图、图标和主题自定义配置不随固件分发，单独保存在个人素材包里；sysupgrade 保留 `/etc/config/aurora`，但 `/www/.../images` 不会自动保留，恢复方法见素材包 README。
 
 ---
 
@@ -80,8 +80,9 @@
 1. 进入 LuCI（已默认 Aurora 主题）
 2. 「服务 → CloudSim（小翼管家）」填 DevToken / DevID 并启动
 3. 在 TR-069 页面 / uci 填 `easycwmp` 的序列号、本省 ACS URL、ACS 与 ConnectionRequest 认证字段；如本省需要 hosts 拦截，加 `<假地址> <ACS域名>`；`sh /usr/local/bin/tr069-check.sh` 自检（拦截层应 = 7）
-4. （按需）配置其它个人网络参数（PPPoE、WAN MAC、端口转发/DMZ 等，本仓库不含）
+4. 如需恢复自定义 Aurora 背景/图标或 hub 主题配置，按个人素材包（`reasuna-私人配置与素材-20261226`）里的 README 覆盖对应文件并重启 `rpcd`
+5. （按需）配置其它个人网络参数（PPPoE、WAN MAC、端口转发/DMZ 等，本仓库不含）
 
 ## 云编译
 
-在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU AN7581 & AN7583 Firmware (Linux 7.4)` 即可，构建出的固件自动带上以上三块内容。
+在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU AN7581 & AN7583 Firmware (Linux 7.4)` 即可，构建出的固件自动带上以上三块内容（TR-069/cloudsim 不含个人参数与 ACS URL；Aurora 仅主题本体与默认配置/默认图标）。
