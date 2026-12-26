@@ -17,8 +17,12 @@ setup_interface() {
 	echo "udhcpc: ip addr add $ip/${subnet:-255.255.255.0} broadcast ${broadcast:-+} dev $interface"
 	ip addr add $ip/${subnet:-255.255.255.0} broadcast ${broadcast:-+} dev $interface
 
+	# TR069/ITMS 专用 WAN 的接口名取自 uci network.tr069dev.name（默认 pon0-tr069），不写死 VLAN 号
+	tif=$(uci -q get network.tr069dev.name 2>/dev/null)
+	[ -n "$tif" ] || tif=pon0-tr069
+
 	[ -n "$router" ] && [ "$router" != "0.0.0.0" ] && [ "$router" != "255.255.255.255" ] && {
-		if [ "$interface" = "pon0.46" ]; then
+		if [ "$interface" = "$tif" ]; then
 			# TR069/ITMS 专用 WAN：只把运营商管理网段路由过去，绝不抢默认路由
 			echo "udhcpc: itms route via: $router"
 			# 管理网路由不写死：由 tr069-up.sh / tr069-on.sh 按实际 DNS 与 ACS 地址补 /24

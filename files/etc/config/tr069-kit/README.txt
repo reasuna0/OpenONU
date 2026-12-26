@@ -19,15 +19,18 @@ TR-069 拦截版 easycwmp —— 已内建在固件 rootfs（files/ overlay）�
     如本省需要 hosts 拦截映射，请自行在 /etc/hosts 加一行 <假地址> <ACS域名>，
     路由不用另外配：脚本会解析或读 hosts 得到 ACS 地址后自动补该地址的 /24）
 
-承载 VLAN（改一处即可，netifd 与手工路径都读它）：
-  uci set network.tr069dev.vid='46'
-  uci set network.tr069dev.name='pon0.46'
-  uci set network.tr069.device='pon0.46'
+承载接口名：pon0-tr069（不随 VLAN 号变化；各脚本与 easycwmp 都直接读 uci 里的 name，改名只动这两行）
+  uci set network.tr069dev.name='pon0-tr069'
+  uci set network.tr069.device='pon0-tr069'
   uci commit network
 
-路由说明：pon0.46 永不抢默认路由；网段路由全部按实际 DNS / ACS 地址推导，仓库不写死任何管理网段。
+承载 VLAN（日常只改这一处，也可用 LuCI「TR-069 拦截套件」页的「① 承载 VLAN」）：
+  uci set network.tr069dev.vid='46'
+  uci commit network
+
+路由说明：pon0-tr069 永不抢默认路由；网段路由全部按实际 DNS / ACS 地址推导，仓库不写死任何管理网段。
   若本省 ACS 与 DHCP 段跨 /24，请自行加静态路由并写进 /etc/rc.local：
-  ip route add <本省管理网段> via <DHCP 下发的网关> dev pon0.46
+  ip route add <本省管理网段> via <DHCP 下发的网关> dev pon0-tr069
 
 自检：sh /usr/local/bin/tr069-check.sh
 铁律：enable 平时保持 0，开机由 /usr/local/bin/tr069-up.sh 动态置 1 后启动 easycwmpd；

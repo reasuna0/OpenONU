@@ -18,28 +18,30 @@
 - `/usr/sbin/easycwmp`（7 处 `tr069_guard_log` 拦截补丁）、`/usr/sbin/easycwmpd`
 - `/etc/init.d/easycwmpd`（屏蔽 `init_device_info` 身份覆盖；`boot()` 改为不启动，交给 `tr069-up.sh`）
 - `/usr/share/easycwmp/{defaults,functions/*,tr069/udhcpc.default.script}`
-- `/usr/share/udhcpc/default.script`（`pon0.46` 上**不抢默认路由**，也不再写死任何管理网段；路由由 `tr069-up.sh` / `tr069-on.sh` 按实际 DNS 与 ACS 地址补 `/24`）
+- `/usr/share/udhcpc/default.script`（承载口（`network.tr069dev.name`，默认 `pon0-tr069`）上**不抢默认路由**，也不再写死任何管理网段；路由由 `tr069-up.sh` / `tr069-on.sh` 按实际 DNS 与 ACS 地址补 `/24`）
 - `/usr/local/bin/tr069-{up,on,off,boot,lease,check}.sh`、`/usr/local/bin/tr069-web.sh`（Web 页唯一执行入口，只放行这一条路径）
 - `/etc/rc.local`（开机钩子：`tr069-up.sh`）
 - `/etc/config/easycwmp`（**个人字段已清空**）
 - `/etc/config/tr069-kit/README.txt`（说明）
 - `/etc/uci-defaults/85_reasuna_tr069`（首次启动补 `network.tr069` / `tr069dev`、`firewall.blk7547`；已有配置不动）
-- `/usr/share/luci/menu.d/luci-app-tr069kit.json`、`/usr/share/rpcd/acl.d/luci-app-tr069kit.json`、`/www/luci-static/resources/view/tr069kit/overview.js`（「服务 → TR-069 拦截套件」页：网页改承载 VLAN、ACS 地址/SN/认证、跑自检、拉起/关闭/重建承载，只新增不改现有页面。原「EasyCwmp (TR-069)」菜单已置空隐藏，其配置项全部并入本页；`luci-app-easycwmp` 的页面文件与 ACL 仍保留，直连 URL 依然可用）
+- `/usr/share/luci/menu.d/luci-app-tr069kit.json`、`/usr/share/rpcd/acl.d/luci-app-tr069kit.json`、`/www/luci-static/resources/view/tr069kit/overview.js`（「服务 → TR-069 拦截套件」页，顺序为「当前状态 → ① 承载 VLAN → ② ACS 与设备标识 → ③ 操作 → 说明」；VLAN 段支持「只保存」和「保存并重建（取 DHCP）」，只新增不改现有页面。原「EasyCwmp (TR-069)」菜单已置空隐藏，其配置项全部并入本页；`luci-app-easycwmp` 的页面文件与 ACL 仍保留，直连 URL 依然可用）
 
-### VLAN 与管理网路由（两个旋钮，都不写死）
+### 承载接口名与 VLAN（名字不跟 VLAN 号走）
 
-承载 VLAN 由 uci 决定，改一处即可同时作用于 netifd 路径和手工路径：
+承载接口固定叫 `pon0-tr069`（`network.tr069dev.name`），跑在 `network.tr069dev.vid` 指定的 VLAN 上。各脚本、udhcpc 脚本、easycwmp 的 `management_server`/`wan_device` 全部**从 uci 读名字**（读不到才回退 `pon0-tr069`），所以：
+
+- 日常改 VLAN：只动 `vid`（或直接用「TR-069 拦截套件」页的「① 承载 VLAN」）
+- 真要改名字：只动下面两行，脚本不用改
 
 ```sh
-uci set network.tr069dev.vid='46'      # 本省管理 VLAN
-uci set network.tr069dev.name='pon0.46'
-uci set network.tr069.device='pon0.46'  # 与上面 name 保持一致
+uci set network.tr069dev.name='pon0-tr069'
+uci set network.tr069.device='pon0-tr069'   # 与上面 name 保持一致（接口段按名字引用设备）
 uci commit network
 ```
 
-- 路由：`pon0.46` 永远不抢默认路由。`tr069-up.sh`（开机）和 `tr069-on.sh`（手工）会按**实际拿到的 DNS** 和**ACS 解析结果**各补一条 `/24`；解析不到时回退读 `/etc/hosts` 里手工映射的地址。所以 hosts 拦截模式下不用另外配网段路由。
+- 路由：`pon0-tr069` 永远不抢默认路由。`tr069-up.sh`（开机）和 `tr069-on.sh`（手工）会按**实际拿到的 DNS** 和**ACS 解析结果**各补一条 `/24`；解析不到时回退读 `/etc/hosts` 里手工映射的地址。所以 hosts 拦截模式下不用另外配网段路由。
 - 如果 ACS 与 DHCP 段**跨 `/24`**（不在同一网段），脚本补的 `/24` 不够，请自己加静态路由，例如：
-  `ip route add 10.200.0.0/16 via <DHCP 下发的网关> dev pon0.46`（写进 `/etc/rc.local` 可在开机自动生效）。
+  `ip route add <本省管理网段> via <DHCP 下发的网关> dev pon0-tr069`（写进 `/etc/rc.local` 可在开机自动生效）。
 
 ### 不含的个人参数（公开仓库不存放）
 

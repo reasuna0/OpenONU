@@ -82,10 +82,13 @@ wan_device_get_ipcx_status() {
 }
 
 wan_device_get_ipcx_ipaddr() {
-	local val iface="$1"
+	local val iface="$1" tdev
 	network_get_ipaddr val "$iface"
 	[ -z "$val" ] && val=$(ip -4 -o addr show "$iface" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
-	[ -z "$val" ] && val=$(ip -4 -o addr show pon0.46 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
+	# 承载接口名取自 uci network.tr069dev.name（默认 pon0-tr069），不写死 VLAN 号
+	tdev=$($UCI_GET network.tr069dev.name 2>/dev/null)
+	[ -n "$tdev" ] || tdev=pon0-tr069
+	[ -z "$val" ] && val=$(ip -4 -o addr show "$tdev" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
 	echo "$val"
 }
 

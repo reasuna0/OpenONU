@@ -5,7 +5,7 @@
 # 1) network: tr069 interface on VLAN 46 (auto=0, never default route)
 [ -z "$(uci -q get network.tr069.proto)" ] && {
 	uci set network.tr069='interface'
-	uci set network.tr069.device='pon0.46'
+	uci set network.tr069.device='pon0-tr069'
 	uci set network.tr069.proto='dhcp'
 	uci set network.tr069.auto='0'
 	uci set network.tr069.defaultroute='0'
@@ -13,7 +13,7 @@
 }
 [ -z "$(uci -q get network.tr069dev.name)" ] && {
 	uci set network.tr069dev='device'
-	uci set network.tr069dev.name='pon0.46'
+	uci set network.tr069dev.name='pon0-tr069'
 	uci set network.tr069dev.type='8021q'
 	uci set network.tr069dev.ifname='pon0'
 	uci set network.tr069dev.vid='46'

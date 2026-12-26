@@ -1,8 +1,10 @@
 #!/bin/sh
 # /usr/local/bin/tr069-up.sh
-# 开机拉起 TR-069 承载（pon0.46）+ 启 easycwmpd；不碰 wan、不 reload。
+# 开机拉起 TR-069 承载（接口名取自 uci network.tr069dev.name，默认 pon0-tr069）+ 启 easycwmpd；不碰 wan、不 reload。
 LOG=/tmp/tr069-boot.log
-echo "$(date) tr069-up start" >> $LOG
+IF=$(uci -q get network.tr069dev.name 2>/dev/null)
+[ -n "$IF" ] || IF=pon0-tr069
+echo "$(date) tr069-up start ($IF)" >> $LOG
 
 # 0) 包内补丁文件同步（apk 重装/换固件后自动恢复，无需手工 restore）
 [ -f /usr/share/easycwmp/tr069/udhcpc.default.script ] && \
@@ -25,8 +27,8 @@ fixlib libubus.so.20260925 libubus
 
 # 1) 等 PON 就绪，再只拉起 tr069 承载（不碰 wan、不 reload）
 i=0; while [ $i -lt 24 ]; do ip link show pon0 >/dev/null 2>&1 && break; sleep 5; i=$((i+1)); done
-ip link show pon0.46 >/dev/null 2>&1 || ifup tr069 >> $LOG 2>&1
-i=0; while [ $i -lt 20 ]; do ip -4 -o addr show pon0.46 2>/dev/null | grep -q inet && break; sleep 2; i=$((i+1)); done
+ip link show $IF >/dev/null 2>&1 || ifup tr069 >> $LOG 2>&1
+i=0; while [ $i -lt 20 ]; do ip -4 -o addr show $IF 2>/dev/null | grep -q inet && break; sleep 2; i=$((i+1)); done
 
 # 2) 从 netifd 状态动态取网关与 DNS（不加默认路由）
 ST="$(ifstatus tr069 2>/dev/null)"
@@ -36,7 +38,7 @@ DNS=$(echo "$ST" | jsonfilter -e "@[\"dns-server\"][0]" 2>/dev/null)
 echo "$(date) gw=$GW dns=$DNS" >> $LOG
 r24() {
 	n=$(echo "$1" | awk -F. "{print \$1\".\"\$2\".\"\$3\".0/24\"}")
-	[ -n "$n" ] && [ -n "$GW" ] && ip route show "$n" | grep -q . || { [ -n "$n" ] && [ -n "$GW" ] && ip route add "$n" via "$GW" dev pon0.46 >> $LOG 2>&1; }
+	[ -n "$n" ] && [ -n "$GW" ] && ip route show "$n" | grep -q . || { [ -n "$n" ] && [ -n "$GW" ] && ip route add "$n" via "$GW" dev "$IF" >> $LOG 2>&1; }
 }
 [ -n "$DNS" ] && r24 "$DNS"
 

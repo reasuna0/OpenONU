@@ -1,22 +1,38 @@
 #!/bin/sh
 # /usr/local/bin/tr069-web.sh —— LuCI「TR-069 拦截套件」页的唯一执行入口
-# 用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>
+# 用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>|vidapply <1-4094>
 #       tr069-web.sh conf sn=<SN> acs_url=<URL> acs_user=.. acs_pass=.. cr_user=.. cr_pass=.. provision=..
 # 只把这一条路径授给 Web（ACL 只 grant 本脚本），不放开任意命令执行。
+# 承载接口名统一取自 uci network.tr069dev.name（默认 pon0-tr069），改 VLAN 只动 vid，不动名字。
+
+TRIF=$(uci -q get network.tr069dev.name 2>/dev/null)
+[ -n "$TRIF" ] || TRIF=pon0-tr069
+
+set_vid() {
+	v="$1"
+	case "$v" in
+	''|*[!0-9]*) echo "VLAN 必须是整数"; return 2 ;;
+	esac
+	[ "$v" -ge 1 ] && [ "$v" -le 4094 ] || { echo "VLAN 超出 1-4094"; return 2; }
+	uci set network.tr069dev.vid="$v" && uci commit network || { echo "写入 uci 失败"; return 2; }
+	echo "已写入 network.tr069dev.vid=$v（接口名仍为 $TRIF）"
+	return 0
+}
 
 case "$1" in
 status)
-	ip -4 -o addr show pon0.46 2>/dev/null || echo "pon0.46 不存在"
-	ip route show dev pon0.46 2>/dev/null
+	ip -4 -o addr show "$TRIF" 2>/dev/null || echo "$TRIF 不存在"
+	ip route show dev "$TRIF" 2>/dev/null
 	;;
 vid)
-	v="$2"
-	case "$v" in
-	''|*[!0-9]*) echo "VLAN 必须是整数"; exit 2 ;;
-	esac
-	[ "$v" -ge 1 ] && [ "$v" -le 4094 ] || { echo "VLAN 超出 1-4094"; exit 2; }
-	uci set network.tr069dev.vid="$v" && uci commit network || { echo "写入 uci 失败"; exit 2; }
-	echo "已写入 network.tr069dev.vid=$v（点『重建承载』后生效）"
+	set_vid "$2" || exit $?
+	;;
+vidapply)
+	set_vid "$2" || exit $?
+	echo "--- 重建承载 ---"
+	/usr/local/bin/tr069-off.sh
+	echo
+	/usr/local/bin/tr069-on.sh
 	;;
 conf)
 	shift
@@ -50,7 +66,7 @@ rebuild)
 	/usr/local/bin/tr069-on.sh
 	;;
 *)
-	echo "用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>|conf <k=v ...>"
+	echo "用法：tr069-web.sh status|check|on|off|rebuild|vid <1-4094>|vidapply <1-4094>|conf <k=v ...>"
 	exit 1
 	;;
 esac

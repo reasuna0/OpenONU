@@ -44,7 +44,7 @@ return view.extend({
 		var statusText = outText(data[3]).trim();
 
 		var vid = uciStr(uci.get('network', 'tr069dev', 'vid')) || '46';
-		var devName = uciStr(uci.get('network', 'tr069dev', 'name')) || 'pon0.46';
+		var devName = uciStr(uci.get('network', 'tr069dev', 'name')) || 'pon0-tr069';
 		var proto = uciStr(uci.get('network', 'tr069', 'proto')) || 'dhcp';
 		var auto = uciStr(uci.get('network', 'tr069', 'auto'));
 
@@ -125,11 +125,28 @@ return view.extend({
 			outPre.textContent = '### 保存 VLAN\n写入 uci 中…';
 			return call([ 'vid', v ]).then(function(r) {
 				outPre.textContent = '### 保存 VLAN\n' + (outText(r) || '（无输出）')
-					+ '\n（接口名保持 ' + devName + ' 不变；VID 改动要「重建承载(off→on)」后才生效）';
-				notify('VLAN 已保存为 ' + v + '，点「重建承载(off→on)」生效', 'info');
+					+ '\n（接口名仍为 ' + devName + '；点「保存并重建」才会重新获取 DHCP）';
+				notify('VLAN 已保存为 ' + v + '，点「保存并重建」生效', 'info');
 			}).catch(function(err) {
 				outPre.textContent = '### 保存 VLAN\n失败：' + err;
 				notify('写入失败：' + err, 'danger');
+			});
+		}
+
+		function saveVidApply() {
+			var v = vidInput.value.trim();
+			if (!/^\d+$/.test(v) || parseInt(v) < 1 || parseInt(v) > 4094) {
+				notify('VLAN ID 必须是 1-4094 之间的整数', 'danger');
+				return Promise.resolve();
+			}
+			outPre.textContent = '### 保存并重建承载\n写入 uci 并拆/建 ' + devName + '…（约 10-20 秒）';
+			return call([ 'vidapply', v ]).then(function(r) {
+				outPre.textContent = '### 保存并重建承载\n' + (outText(r) || '（无输出）');
+				notify('VLAN 已改为 ' + v + ' 并重建承载', 'info');
+				window.setTimeout(function() { location.reload(); }, 1500);
+			}).catch(function(err) {
+				outPre.textContent = '### 保存并重建承载\n失败：' + err;
+				notify('重建失败：' + err, 'danger');
 			});
 		}
 
@@ -205,7 +222,30 @@ return view.extend({
 			]),
 
 			E('div', { class: 'cbi-section' }, [
-				E('h3', {}, 'ACS 与设备标识'),
+				E('h3', {}, '① 承载 VLAN（先设 VLAN，才有 DHCP 地址可上报）'),
+				E('div', { class: 'cbi-value' }, [
+					E('label', { class: 'cbi-value-title' }, 'VLAN ID'),
+					E('div', { class: 'cbi-value-field' }, [
+						vidInput,
+						' ',
+						E('button', {
+							class: 'cbi-button cbi-button-save',
+							click: function() { saveVid(); }
+						}, '只保存'),
+						' ',
+						E('button', {
+							class: 'cbi-button cbi-button-apply',
+							click: function() { saveVidApply(); }
+						}, '保存并重建（取 DHCP）'),
+						E('div', { class: 'cbi-value-description' },
+							'写入 network.tr069dev.vid；承载接口名固定为 ' + devName
+							+ '（取自 network.tr069dev.name，不再随 VLAN 号变化）。「保存并重建」= 写入后拆掉旧承载、重建该 VLAN 并立刻 udhcpc 取地址（约 10-20 秒）。')
+					])
+				])
+			]),
+
+			E('div', { class: 'cbi-section' }, [
+				E('h3', {}, '② ACS 与设备标识'),
 				E('div', { class: 'cbi-value' }, [
 					E('label', { class: 'cbi-value-title' }, '序列号 SN'),
 					E('div', { class: 'cbi-value-field' }, [
@@ -257,25 +297,7 @@ return view.extend({
 			]),
 
 			E('div', { class: 'cbi-section' }, [
-				E('h3', {}, '承载 VLAN'),
-				E('div', { class: 'cbi-value' }, [
-					E('label', { class: 'cbi-value-title' }, 'VLAN ID'),
-					E('div', { class: 'cbi-value-field' }, [
-						vidInput,
-						' ',
-						E('button', {
-							class: 'cbi-button cbi-button-save',
-							click: function() { saveVid(); }
-						}, '保存'),
-						E('div', { class: 'cbi-value-description' },
-							'写入 network.tr069dev.vid，接口名/设备名请保持 ' + devName
-							+ ' 不要改（up/on/off/boot/lease 五个脚本与 easycwmp 的 management_server、wan_device 都按这个名字取地址）。')
-					])
-				])
-			]),
-
-			E('div', { class: 'cbi-section' }, [
-				E('h3', {}, '操作'),
+				E('h3', {}, '③ 操作'),
 				E('div', { class: 'cbi-value' }, [
 					E('label', { class: 'cbi-value-title' }, '自检'),
 					E('div', { class: 'cbi-value-field' }, [
@@ -304,7 +326,7 @@ return view.extend({
 							click: function() { run([ 'rebuild' ], '重建承载(off→on)', true); }
 						}, '重建承载(off→on)'),
 						E('div', { class: 'cbi-value-description' },
-							'改完 VLAN 点「重建承载」；「关闭承载」会拆掉 pon0.46 并还原 /etc/resolv.conf。')
+							'改完 VLAN 直接点上方的「保存并重建」；「关闭承载」会拆掉 ' + devName + ' 并还原 /etc/resolv.conf。')
 					])
 				]),
 				E('div', { class: 'cbi-value' }, [
@@ -316,10 +338,11 @@ return view.extend({
 			E('div', { class: 'cbi-section' }, [
 				E('h3', {}, '说明'),
 				E('div', { class: 'cbi-value-description' }, [
-					E('p', {}, '① 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
-					E('p', {}, '② hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
-					E('p', {}, '③ 若 ACS 与 DHCP 段跨 /24：手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev pon0.46。'),
-					E('p', {}, '④ 原先「EasyCwmp (TR-069)」菜单已隐藏（其页面文件仍在，直接访问 URL 依然可用），所有常用项都在本页。')
+					E('p', {}, '① 承载接口名固定为 ' + devName + '：取自 network.tr069dev.name，改 VLAN 只改 vid，名字不变；各脚本与 easycwmp 都按 uci 里的名字取地址，不再写死。'),
+					E('p', {}, '② 网段路由不写死：tr069-up.sh / tr069-on.sh 按实际拿到的 DNS 和 ACS 解析地址各补一条 /24；解析不到时读 /etc/hosts 里手工写的映射行。'),
+					E('p', {}, '③ hosts 拦截模式：给 /etc/hosts 加一行「<管理网地址> <ACS域名>」即可，不用再配网段路由。'),
+					E('p', {}, '④ 若 ACS 与 DHCP 段跨 /24：可手工加静态路由并写进 /etc/rc.local，例如 ip route add <本省管理网段> via <DHCP网关> dev ' + devName + '。'),
+					E('p', {}, '⑤ 原先「EasyCwmp (TR-069)」菜单已隐藏（其页面文件仍在，直接访问 URL 依然可用），所有常用项都在本页。')
 				])
 			])
 		]);
