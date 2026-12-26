@@ -1,5 +1,5 @@
 #!/bin/sh
-# First-boot defaults for the baked-in Aurora theme (stock config/assets only; no personal config/images).
+# First-boot defaults for the baked-in Aurora theme (hub assets/config kept; custom user images not included).
 uci set luci.themes.Aurora='/luci-static/aurora'
 uci set luci.main.mediaurlbase='/luci-static/aurora'
 uci commit luci
