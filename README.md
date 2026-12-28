@@ -32,6 +32,18 @@
 
 ---
 
+> **This is the [`reasuna`](/tree/reasuna) branch (personal custom fork of `OpenONU/OpenONU`)**
+>
+> On top of upstream, the following extras are baked into the firmware through the root `files/` overlay (no manual restore after flashing/upgrade):
+>
+> - **TR-069 interception kit**: `tr069` / `tr069d` + LuCI "Services → TR-069 Kit"
+> - **Xiaoyi Gateway cloudsim 25 emulator**: + LuCI "Services → CloudSim"
+> - **Aurora theme + hub config/assets** (personal custom images and device keys excluded)
+>
+> Personal parameters (SN, ACS URL/credentials, DevToken/DevID, etc.) are left blank; fill them in after flashing. See [REASUNA-CUSTOM.md](REASUNA-CUSTOM.md) for details.
+
+---
+
 **OpenONU** is a unified, production-grade OpenWrt firmware distribution powered by **Linux `7.4` Final** supporting **five major PON optical gateway & router SoC targets** — **46 device profiles** in total:
 
 1. **Airoha AN7581 (quad-core) & AN7583 (dual-core)** — **17 profiles** (16 UBI FIT `.itb` + **VSOL V2902A-S** stock-compatible `tcboot.bin`/`tclinux.bin`/`sysupgrade.bin`/`uImage.itb`) integrating the `pbs05/ponwrt` XPON/GPON/EPON stack, **Native L2B Bridge & Bridged PPPoE PPE Hardware Offload**, **`luci-app-airoha-npu` v1.4.0** (NPU / FE / PPE / PLL), SkyHigh SPI-NAND premature-ready bitflip workaround, hitless XG-PON multicast GEM hardware gate (`multicast_gem_rx`), Huawei OLT O5 PLOAMd hardening, fixed USB 3.0 SerDes initialization, safe **1.4 GHz CPU `turbo-mode` scaling** (default `1.2 GHz`), and wired-only NPU/crypto tailoring.

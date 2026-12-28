@@ -1,0 +1,49 @@
+#!/bin/sh
+# First-boot defaults for the baked-in TR-069 intercept kit (no personal/carrier parameters).
+# Runs once on first boot of a freshly flashed image; existing settings are left untouched.
+
+# 1) network: tr069 interface on VLAN 46 (auto=0, never default route)
+[ -z "$(uci -q get network.tr069.proto)" ] && {
+	uci set network.tr069='interface'
+	uci set network.tr069.device='pon0-tr069'
+	uci set network.tr069.proto='dhcp'
+	uci set network.tr069.auto='0'
+	uci set network.tr069.defaultroute='0'
+	uci set network.tr069.metric='1000'
+}
+[ -z "$(uci -q get network.tr069dev.name)" ] && {
+	uci set network.tr069dev='device'
+	uci set network.tr069dev.name='pon0-tr069'
+	uci set network.tr069dev.type='8021q'
+	uci set network.tr069dev.ifname='pon0'
+	uci set network.tr069dev.vid='46'
+	uci set network.tr069dev.auto='0'
+}
+uci commit network
+
+# 2) firewall: reject TCP 7547 from WAN (不被外网直连管理口)
+[ -z "$(uci -q get firewall.blk7547.name)" ] && {
+	uci set firewall.blk7547='rule'
+	uci set firewall.blk7547.name='Block-7547-WAN'
+	uci set firewall.blk7547.src='wan'
+	uci set firewall.blk7547.proto='tcp'
+	uci set firewall.blk7547.dest_port='7547'
+	uci set firewall.blk7547.target='REJECT'
+	uci set firewall.blk7547.family='ipv4'
+	uci commit firewall
+}
+
+# 3) cloudsim 读取用的别名（软链，一份内容两个名字）
+if [ -f /etc/config/tr069 ] && [ ! -e /etc/config/tr069cfg ]; then
+	ln -s tr069 /etc/config/tr069cfg
+fi
+
+# 4) sysupgrade 保留清单
+if [ -f /etc/sysupgrade.conf ]; then
+	for f in /usr/sbin/tr069 /usr/sbin/tr069d /etc/init.d/tr069d \
+		 /usr/share/tr069 /etc/config/tr069 /etc/config/tr069cfg /etc/config/tr069-kit; do
+		grep -qx "$f" /etc/sysupgrade.conf || echo "$f" >> /etc/sysupgrade.conf
+	done
+fi
+
+exit 0

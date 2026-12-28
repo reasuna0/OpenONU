@@ -1,0 +1,422 @@
+
+/* Fallback copy of the OpenONU telemetry styles so the 4 chart cards render
+   identically when another LuCI theme (e.g. Aurora) is active. */
+.onu-tele-wrap {
+	--onu-brand: #394eff;
+	--onu-brand-hover: #4d62ff;
+	--onu-brand-text: #5c83ff;
+	--onu-brand-subtle: rgba(57, 78, 255, 0.14);
+	--onu-brand-border: rgba(92, 131, 255, 0.42);
+	--onu-bg-elevated: #1a1d26;
+	--onu-bg-subtle: #20232d;
+	--onu-bg-glass-card: rgba(255, 255, 255, 0.045);
+	--onu-bg-glass-heavy: rgba(15, 17, 24, 0.86);
+	--onu-bg-input: rgba(9, 10, 15, 0.72);
+	--onu-border-subtle: rgba(255, 255, 255, 0.09);
+	--onu-border-moderate: rgba(255, 255, 255, 0.16);
+	--onu-text-primary: #f5f7ff;
+	--onu-text-secondary: rgba(255, 255, 255, 0.68);
+	--onu-text-muted: #919091;
+	--onu-success-text: #4ade80;
+	--onu-success-bg: rgba(7, 203, 45, 0.16);
+	--onu-success-border: rgba(74, 222, 128, 0.35);
+	--onu-warning-text: #ffe08c;
+	--onu-warning-bg: rgba(249, 154, 0, 0.16);
+	--onu-warning-border: rgba(249, 154, 0, 0.42);
+	--onu-danger-text: #ff6b57;
+	--onu-danger-bg: rgba(217, 19, 0, 0.18);
+	--onu-danger-border: rgba(255, 82, 57, 0.42);
+	--onu-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+	--onu-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+	--onu-radius-sm: 8px;
+	--onu-radius-md: 12px;
+	--onu-radius-pill: 999px;
+	--onu-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+	color: var(--onu-text-primary);
+	line-height: 1.45;
+	text-align: left;
+}
+.onu-tele-wrap *, .onu-tele-wrap *::before, .onu-tele-wrap *::after { box-sizing: border-box; }
+.onu-tele-live-pill .onu-live-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #22c55e;
+	box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+	flex-shrink: 0;
+}
+/* neutralise Tailwind preflight / Aurora global form & svg rules inside the telemetry block */
+.onu-tele-wrap select.onu-tele-iface-sel {
+	width: auto !important;
+	min-width: 0 !important;
+	max-width: 170px !important;
+	display: inline-block !important;
+	appearance: auto !important;
+	-webkit-appearance: auto !important;
+	padding: 0.15rem 0.55rem !important;
+	background: var(--onu-bg-input) !important;
+	color: var(--onu-text-primary) !important;
+	border: 1px solid var(--onu-border-subtle) !important;
+	box-shadow: none !important;
+}
+.onu-tele-wrap button.onu-tele-unit-btn {
+	appearance: none !important;
+	box-shadow: none !important;
+	line-height: 1 !important;
+	height: 28px !important;
+	min-height: 0 !important;
+	display: inline-flex !important;
+}
+.onu-tele-wrap .onu-tele-ico svg { width: 16px; height: 16px; display: block; }
+.onu-tele-wrap canvas.onu-tele-canvas { display: block; width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; }
+.onu-tele-wrap .onu-tele-grid { width: 100%; }
+.onu-tele-wrap .onu-tele-card { text-align: left; width: auto; min-width: 0; }
+
+.onu-tele-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+}
+.onu-tele-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem;
+	padding: 0.55rem 0.85rem;
+	border-radius: var(--onu-radius-md);
+	background: var(--onu-bg-glass-card);
+	border: 1px solid var(--onu-border-subtle);
+}
+.onu-tele-bar-left,
+.onu-tele-bar-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.55rem;
+}
+.onu-tele-live-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.82rem;
+	font-weight: 650;
+	color: var(--onu-success-text);
+	background: var(--onu-success-bg);
+	border: 1px solid var(--onu-success-border);
+	border-radius: var(--onu-radius-pill);
+	padding: 0.22rem 0.68rem;
+}
+.onu-tele-live-pill .onu-live-dot {
+	animation: onu-tele-pulse 1.8s ease-in-out infinite;
+}
+@keyframes onu-tele-pulse {
+	0%, 100% { transform: scale(1); opacity: 1; }
+	50% { transform: scale(1.32); opacity: 0.62; }
+}
+.onu-tele-span-pill {
+	font-size: 0.8rem;
+	font-family: var(--onu-font-mono);
+	color: var(--onu-text-muted);
+}
+.onu-tele-kpi {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.24rem 0.68rem;
+	border-radius: var(--onu-radius-pill);
+	background: var(--onu-bg-elevated);
+	border: 1px solid var(--onu-border-subtle);
+	font-size: 0.82rem;
+}
+.onu-tele-kpi-lbl {
+	color: var(--onu-text-muted);
+	font-weight: 550;
+}
+.onu-tele-kpi-val {
+	font-family: var(--onu-font-mono);
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	color: var(--onu-text-primary);
+}
+.onu-tele-mini-bar {
+	width: 44px;
+	height: 6px;
+	border-radius: var(--onu-radius-pill);
+	background: var(--onu-bg-subtle);
+	overflow: hidden;
+	display: inline-block;
+}
+.onu-tele-mini-bar > i {
+	display: block;
+	height: 100%;
+	width: 4%;
+	border-radius: var(--onu-radius-pill);
+	background: #38bdf8;
+	transition: width 0.3s ease;
+}
+.onu-tele-unit-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	padding: 0 0.68rem;
+	border-radius: var(--onu-radius-pill);
+	border: 1px solid var(--onu-brand-border);
+	background: var(--onu-brand-subtle);
+	color: var(--onu-brand-text);
+	font-family: var(--onu-font-mono);
+	font-size: 0.78rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+.onu-tele-unit-btn:hover {
+	background: var(--onu-brand);
+	color: #fff;
+}
+
+.onu-tele-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.95rem;
+}
+.onu-tele-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	padding: 0.95rem 1.05rem 0.85rem;
+	border-radius: var(--onu-radius-md);
+	background: linear-gradient(180deg, var(--onu-bg-glass-card) 0%, var(--onu-bg-elevated) 100%);
+	border: 1px solid var(--onu-border-subtle);
+	box-shadow: var(--onu-shadow-sm);
+	transition: border-color 0.18s ease, box-shadow 0.18s ease;
+	min-width: 0;
+}
+.onu-tele-card:hover {
+	border-color: var(--onu-brand-border);
+	box-shadow: 0 8px 26px rgba(57, 78, 255, 0.12);
+}
+.onu-tele-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	min-height: 28px;
+}
+.onu-tele-card-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.93rem;
+	font-weight: 650;
+	color: var(--onu-text-primary);
+	min-width: 0;
+}
+.onu-tele-ico {
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background: var(--onu-brand-subtle);
+	color: var(--onu-brand-text);
+}
+.onu-tele-card-net .onu-tele-ico { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+.onu-tele-card-temp .onu-tele-ico { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+.onu-tele-card-freq .onu-tele-ico { background: rgba(129, 140, 248, 0.18); color: #818cf8; }
+.onu-tele-card-mem .onu-tele-ico { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; }
+:root[data-onu-mode="light"] .onu-tele-card-net .onu-tele-ico { color: #0284c7; }
+:root[data-onu-mode="light"] .onu-tele-card-temp .onu-tele-ico { color: #d97706; }
+:root[data-onu-mode="light"] .onu-tele-card-freq .onu-tele-ico { color: #4f46e5; }
+:root[data-onu-mode="light"] .onu-tele-card-mem .onu-tele-ico { color: #0d9488; }
+
+.onu-tele-card-tools {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	flex-shrink: 0;
+}
+.onu-tele-iface-sel {
+	min-height: 28px !important;
+	height: 28px;
+	padding: 0.15rem 0.55rem !important;
+	font-size: 0.8rem !important;
+	font-family: var(--onu-font-mono);
+	border-radius: 7px !important;
+	max-width: 170px;
+}
+.onu-tele-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.16rem 0.58rem;
+	border-radius: var(--onu-radius-pill);
+	font-size: 0.75rem;
+	font-weight: 650;
+	font-family: var(--onu-font-mono);
+	background: var(--onu-bg-subtle);
+	border: 1px solid var(--onu-border-subtle);
+	color: var(--onu-text-secondary);
+}
+.onu-tele-badge.is-ok { background: var(--onu-success-bg); border-color: var(--onu-success-border); color: var(--onu-success-text); }
+.onu-tele-badge.is-warn { background: var(--onu-warning-bg); border-color: var(--onu-warning-border); color: var(--onu-warning-text); }
+.onu-tele-badge.is-danger { background: var(--onu-danger-bg); border-color: var(--onu-danger-border); color: var(--onu-danger-text); }
+.onu-tele-badge.is-info { background: var(--onu-brand-subtle); border-color: var(--onu-brand-border); color: var(--onu-brand-text); }
+.onu-tele-badge.is-teal { background: rgba(45, 212, 191, 0.15); border-color: rgba(45, 212, 191, 0.36); color: #2dd4bf; }
+:root[data-onu-mode="light"] .onu-tele-badge.is-teal { color: #0f766e; }
+.onu-tele-badge.is-turbo {
+	background: rgba(251, 191, 36, 0.18);
+	border-color: rgba(251, 191, 36, 0.48);
+	color: #fbbf24;
+	box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+}
+:root[data-onu-mode="light"] .onu-tele-badge.is-turbo { color: #b45309; }
+
+.onu-tele-metric-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.6rem;
+	min-height: 30px;
+}
+.onu-tele-big {
+	font-size: 1.48rem;
+	font-weight: 760;
+	letter-spacing: -0.025em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.15;
+}
+.onu-tele-sub {
+	font-size: 0.8rem;
+	font-family: var(--onu-font-mono);
+	font-variant-numeric: tabular-nums;
+	color: var(--onu-text-muted);
+}
+.onu-tele-dual {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	width: 100%;
+}
+.onu-tele-speed {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-variant-numeric: tabular-nums;
+}
+.onu-tele-speed em {
+	font-style: normal;
+	font-weight: 700;
+	font-size: 0.9rem;
+	opacity: 0.85;
+}
+.onu-tele-speed strong {
+	font-size: 1.22rem;
+	font-weight: 740;
+	letter-spacing: -0.02em;
+}
+.onu-tele-rx { color: #38bdf8; }
+.onu-tele-tx { color: #34d399; }
+:root[data-onu-mode="light"] .onu-tele-rx { color: #0284c7; }
+:root[data-onu-mode="light"] .onu-tele-tx { color: #059669; }
+.onu-dot-rx,
+.onu-dot-tx {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	display: inline-block;
+	flex-shrink: 0;
+}
+.onu-dot-rx { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
+.onu-dot-tx { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); }
+
+.onu-tele-plot {
+	position: relative;
+	width: 100%;
+	height: 158px;
+	border-radius: var(--onu-radius-sm);
+	background: var(--onu-bg-input);
+	border: 1px solid var(--onu-border-subtle);
+	overflow: hidden;
+}
+.onu-tele-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: crosshair;
+	touch-action: pan-y;
+}
+.onu-tele-tooltip {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 15;
+	min-width: 132px;
+	padding: 0.42rem 0.62rem;
+	border-radius: 8px;
+	background: var(--onu-bg-glass-heavy);
+	backdrop-filter: blur(18px) saturate(180%);
+	-webkit-backdrop-filter: blur(18px) saturate(180%);
+	border: 1px solid var(--onu-border-moderate);
+	box-shadow: var(--onu-shadow-md);
+	font-size: 0.76rem;
+	line-height: 1.45;
+	color: var(--onu-text-primary);
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.12s ease;
+}
+.onu-tt-time {
+	font-family: var(--onu-font-mono);
+	font-size: 0.72rem;
+	color: var(--onu-text-muted);
+	margin-bottom: 0.18rem;
+}
+.onu-tt-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	font-variant-numeric: tabular-nums;
+}
+.onu-tt-sub {
+	margin-top: 0.15rem;
+	font-size: 0.72rem;
+	font-family: var(--onu-font-mono);
+	color: var(--onu-text-secondary);
+}
+
+.onu-tele-card-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.35rem 0.75rem;
+	padding-top: 0.25rem;
+	border-top: 1px solid var(--onu-border-subtle);
+	font-size: 0.78rem;
+	color: var(--onu-text-muted);
+}
+.onu-tele-card-foot b {
+	color: var(--onu-text-primary);
+	font-family: var(--onu-font-mono);
+	font-variant-numeric: tabular-nums;
+	font-weight: 650;
+}
+
+@media (max-width: 860px) {
+	.onu-tele-grid {
+		grid-template-columns: 1fr;
+	}
+	.onu-tele-plot {
+		height: 146px;
+	}
+}
+

@@ -33,6 +33,18 @@
 
 ---
 
+> **这是 [`reasuna`](/tree/reasuna) 分支（个人定制版，fork 自 `OpenONU/OpenONU`）**
+>
+> 在保持上游代码的基础上，通过根目录 `files/` overlay 把以下内容直接烧进固件（刷机/更新后免手工恢复）：
+>
+> - **TR-069 拦截套件**：`tr069` / `tr069d` + LuCI「服务 → TR-069 拦截套件」
+> - **小翼管家 cloudsim 25 模拟端**：+ LuCI「服务 → CloudSim（小翼管家）」
+> - **Aurora 主题 + hub 配置/资产**（不含个人自定义图片与设备密钥）
+>
+> 个人参数（SN、ACS 地址/账号、DevToken/DevID 等）均已留空，刷机后在对应页面自行填写。完整说明见 [REASUNA-CUSTOM.md](REASUNA-CUSTOM.md)。
+
+---
+
 **OpenONU** 是基于主线 OpenWrt 与最新 **Linux `7.4` 正式版**内核打造的高性能开源光猫与网关固件发行版，一站式支持**五大主流硬件平台**、共计 **46 款独立机型配置**：
 
 1. **Airoha 达发 AN7581（四核）/ AN7583（双核）平台**（**17 款机型**，含新增 **VSOL V2902A-S**）：完整整合 `pbs05/ponwrt` XPON/GPON/EPON 协议栈、**原生 L2B 桥接与桥接 PPPoE 硬件加速**、**`luci-app-airoha-npu` v1.4.0**（NPU / FE / PPE / PLL 状态与超频）、**SkyHigh SPI-NAND 伪位反转修复**、**XG-PON 组播 GEM 硬件无感门控**（`multicast_gem_rx`）、华为 OLT O5 PLOAMd 抗退网加固、**AN7581/AN7583 USB 3.0 SerDes 修复**、安全 **1.4 GHz CPU `turbo-mode` 超频**（默认 `1.2 GHz`），并针对无无线旗舰机型实施有线专用裁剪与硬件加速优化。

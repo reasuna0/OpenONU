@@ -1,0 +1,4 @@
+# 开机拉起 TR-069：承载接口 pon0-tr069（名称取自 uci network.tr069dev.name）由 tr069-up.sh 手工 ifup + tr069d 上报
+# 注意：全程不得 ifdown/ifup/reload wan
+[ -x /usr/local/bin/tr069-up.sh ] && (setsid /usr/local/bin/tr069-up.sh >/dev/null 2>&1 &)
+exit 0
