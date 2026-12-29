@@ -34,11 +34,12 @@
 
 > **This is the [`reasuna`](/tree/reasuna) branch (personal custom fork of `OpenONU/OpenONU`)**
 >
-> On top of upstream, the following extras are baked into the firmware through the root `files/` overlay (no manual restore after flashing/upgrade):
+> On top of upstream, the following extras are built into the firmware (no manual restore after flashing/upgrade):
 >
 > - **TR-069 interception kit**: `tr069` / `tr069d` + LuCI "Services → TR-069 Kit"
 > - **Xiaoyi Gateway cloudsim 25 emulator**: + LuCI "Services → CloudSim"
 > - **Aurora theme + hub config/assets** (personal custom images and device keys excluded)
+> - **iStore app store for XG-040G-MD**: iStore with `taskd` / `luci-lib-taskd` / `luci-lib-xterm` dependencies ([commit](https://github.com/reasuna0/OpenONU/commit/6f7ed7739f44486b428505a8a7b54efa98c8113a))
 >
 > Personal parameters (SN, ACS URL/credentials, DevToken/DevID, etc.) are left blank; fill them in after flashing. See [REASUNA-CUSTOM.md](REASUNA-CUSTOM.md) for details.
 

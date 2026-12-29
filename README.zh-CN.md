@@ -35,11 +35,12 @@
 
 > **这是 [`reasuna`](/tree/reasuna) 分支（个人定制版，fork 自 `OpenONU/OpenONU`）**
 >
-> 在保持上游代码的基础上，通过根目录 `files/` overlay 把以下内容直接烧进固件（刷机/更新后免手工恢复）：
+> 在保持上游代码的基础上，固件内置以下自定义内容（刷机/更新后免手工恢复）：
 >
 > - **TR-069 拦截套件**：`tr069` / `tr069d` + LuCI「服务 → TR-069 拦截套件」
 > - **小翼管家 cloudsim 25 模拟端**：+ LuCI「服务 → CloudSim（小翼管家）」
 > - **Aurora 主题 + hub 配置/资产**（不含个人自定义图片与设备密钥）
+> - **适用于 XG-040G-MD 的 iStore 应用商店**：内置 iStore 本体及 `taskd` / `luci-lib-taskd` / `luci-lib-xterm` 依赖（[提交说明](https://github.com/reasuna0/OpenONU/commit/6f7ed7739f44486b428505a8a7b54efa98c8113a)）
 >
 > 个人参数（SN、ACS 地址/账号、DevToken/DevID 等）均已留空，刷机后在对应页面自行填写。完整说明见 [REASUNA-CUSTOM.md](REASUNA-CUSTOM.md)。
 

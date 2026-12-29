@@ -1,10 +1,11 @@
 # reasuna 分支自定义内容（刷机/更新后免手工恢复）
 
-本分支基于上游 `OpenONU/OpenONU`，在仓库根目录新增 `files/`（OpenWrt rootfs overlay，构建时由 `include/image.mk` 的 `prepare_rootfs` 自动拷入固件），把以下三块内容直接烧进固件，刷机/更新后无需再手工恢复：
+本分支基于上游 `OpenONU/OpenONU`，在仓库根目录新增 `files/`（OpenWrt rootfs overlay，构建时由 `include/image.mk` 的 `prepare_rootfs` 自动拷入固件），把以下内容直接集成进固件，刷机/更新后无需再手工恢复：
 
 1. **TR-069 拦截套件**（`tr069` / `tr069d`，含 LuCI 页面）
 2. **小翼管家 cloudsim 25 + LuCI 管理页**
 3. **Aurora 主题**
+4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 feed + `package/custom` 依赖 + 配置启用）
 
 > `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
@@ -122,6 +123,15 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 
 ---
 
+## 4. iStore 应用商店（仅 XG-040G-MD）
+
+- `feeds.conf.default` 固定 iStore commit `326d21c5a9246f7828db4314349fb2483faf10b0`
+- `package/custom/` 内置依赖：`taskd`、`luci-lib-taskd` 1.0.26、`luci-lib-xterm` 4.18.0
+- `configs/common.config` 启用 `luci-compat`、`luci-app-store` 及上述依赖；工作流带配置硬断言
+- 商店本体随 `nokia_xg-040g-md-ubi` 单机型固件编译；带内核模块的商店插件仍可能因 Linux 7.4 / AN7581 兼容性无法安装
+
+---
+
 ## 首次刷机后需要做的事（仅全新刷机时）
 
 1. 进入 LuCI（已默认 Aurora 主题）
@@ -131,4 +141,4 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 
 ## 云编译
 
-在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU Nokia XG-040G-MD Firmware (Linux 7.4)` 即可，工作流只编译 `nokia_xg-040g-md-ubi` 这一个 profile，构建出的固件自动带上以上三块内容。
+在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU Nokia XG-040G-MD Firmware (Linux 7.4)` 即可，工作流只编译 `nokia_xg-040g-md-ubi` 这一个 profile，构建出的固件自动带上以上内容。
