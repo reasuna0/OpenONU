@@ -101,7 +101,7 @@ jobs:
           make defconfig
 
           # Hard assertions before spending build time
-          assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; exit 1; }; }
+          assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; echo "--- iStore related config ---"; grep -E 'luci-app-store|luci-lib-taskd|luci-lib-xterm|PACKAGE_taskd|luci-lua-runtime' .config || true; echo "--- installed iStore package dirs ---"; ls -ld package/feeds/istore/* 2>/dev/null || true; echo "--- iStore package kconfig ---"; grep -n -A12 'config PACKAGE_luci-app-store' tmp/.config-package.in || true; exit 1; }; }
           assert_cfg 'CONFIG_LINUX_7_4=y'
           assert_cfg 'CONFIG_TARGET_MULTI_PROFILE=y'
           assert_cfg 'CONFIG_TARGET_PER_DEVICE_ROOTFS=y'

@@ -5,7 +5,7 @@
 1. **TR-069 拦截套件**（`tr069` / `tr069d`，含 LuCI 页面）
 2. **小翼管家 cloudsim 25 + LuCI 管理页**
 3. **Aurora 主题**
-4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 feed + `package/custom` 依赖 + 配置启用）
+4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 iStore feed 提供本体与依赖，并用配置启用）
 
 > `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
@@ -125,8 +125,7 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 
 ## 4. iStore 应用商店（仅 XG-040G-MD）
 
-- `feeds.conf.default` 固定 iStore commit `326d21c5a9246f7828db4314349fb2483faf10b0`
-- `package/custom/` 内置依赖：`taskd`、`luci-lib-taskd` 1.0.26、`luci-lib-xterm` 4.18.0
+- `feeds.conf.default` 固定 iStore commit `326d21c5a9246f7828db4314349fb2483faf10b0`；该 feed 同时提供 `taskd`、`luci-lib-taskd`、`luci-lib-xterm` 依赖包
 - `configs/common.config` 启用 `luci-compat`、`luci-app-store` 及上述依赖；工作流带配置硬断言
 - 商店本体随 `nokia_xg-040g-md-ubi` 单机型固件编译；带内核模块的商店插件仍可能因 Linux 7.4 / AN7581 兼容性无法安装
 
