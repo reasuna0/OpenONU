@@ -182,18 +182,18 @@
 		{% if (_loginBgUrl): %}
 		<link rel="preload" as="image" href="{{ entityencode(_loginBgUrl, true) }}">
 		{% endif %}
-		<link rel="stylesheet" href="{{ media }}/login.css?v=1.4.4">
+		<link rel="stylesheet" href="{{ media }}/login.css?v=1.4.5">
 		{% else %}
 		{% const _mainBgUrl = tokens.struct_main_bg ? bg_preload_url(tokens.struct_main_bg) : null; -%}
 		{% if (_mainBgUrl): %}
 		<link rel="preload" as="image" href="{{ entityencode(_mainBgUrl, true) }}">
 		{% endif %}
-		<link rel="stylesheet" href="{{ media }}/main.css?v=1.4.4" data-luci-shell>
+		<link rel="stylesheet" href="{{ media }}/main.css?v=1.4.5" data-luci-shell>
 		{% for (let patch in patch_files): %}
-		<link rel="stylesheet" href="{{ media }}/patches/{{ patch }}.css?v=1.4.4" data-luci-patch="{{ patch }}">
+		<link rel="stylesheet" href="{{ media }}/patches/{{ patch }}.css?v=1.4.5" data-luci-patch="{{ patch }}">
 		{% endfor %}
 		{% for (let patch in patch_scripts): %}
-		<script defer src="{{ media }}/patches/{{ patch }}.js?v=1.4.4" data-luci-patch="{{ patch }}"></script>
+		<script defer src="{{ media }}/patches/{{ patch }}.js?v=1.4.5" data-luci-patch="{{ patch }}"></script>
 		{% endfor %}
 		{% endif %}
 		{% if (font_preload): %}
@@ -229,10 +229,10 @@
 		{% if (!blank_page): %}
 		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 		{% endif %}
-		<script src="{{ resource }}/cbi.js?v=1.4.4"></script>
+		<script src="{{ resource }}/cbi.js?v=1.4.5"></script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }}" data-page="{{ entityencode(page, true) }}" data-nav-type="{{ nav_type }}" data-asset-version="1.4.4"{% if (!blank_page): %} data-nav-stamp="{{ entityencode(join(':', [nav_type, dispatcher.lang, ctx?.authuser ?? '', ctx?.authsession ?? '']), true) }}:1.4.4"{% endif %}{% if (length(patch_all)): %} data-patches="{{ entityencode(join(' ', patch_all), true) }}"{% endif %}{% if (blank_page ? tokens.struct_login_bg : tokens.struct_main_bg): %} data-bg{% endif %}>
+	<body class="lang_{{ dispatcher.lang }}" data-page="{{ entityencode(page, true) }}" data-nav-type="{{ nav_type }}" data-asset-version="1.4.5"{% if (!blank_page): %} data-nav-stamp="{{ entityencode(join(':', [nav_type, dispatcher.lang, ctx?.authuser ?? '', ctx?.authsession ?? '']), true) }}:1.4.5"{% endif %}{% if (length(patch_all)): %} data-patches="{{ entityencode(join(' ', patch_all), true) }}"{% endif %}{% if (blank_page ? tokens.struct_login_bg : tokens.struct_main_bg): %} data-bg{% endif %}>
 		{% if (!blank_page): %}
 		{% if (nav_type == 'sidebar'): %}
 		{# First in body: once anything resolves body's style (the page-bg script does), the column would ease shut on load. #}
