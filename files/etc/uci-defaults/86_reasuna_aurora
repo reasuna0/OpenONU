@@ -2,5 +2,6 @@
 # First-boot defaults for the baked-in Aurora theme.
 uci set luci.themes.Aurora='/luci-static/aurora'
 uci set luci.main.mediaurlbase='/luci-static/aurora'
+uci set luci.main.openonu_telemetry='1'
 uci commit luci
 exit 0
