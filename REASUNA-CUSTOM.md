@@ -6,7 +6,7 @@
 2. **小翼管家 cloudsim 25 + LuCI 管理页**
 3. **Aurora 主题**
 
-> `files/` 对所有矩阵设备生效（AN7581 / AN7583，均为 aarch64）；cloudsim / tr069d 二进制为 aarch64。
+> `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
 > 构建配置（`configs/*.config`）不选装独立的 TR-069 客户端包，镜像里只有本套件这一套 TR-069 组件，因此没有「首启删旧文件」之类的清理脚本。
 > 仓库不存放任何设备标识、运营商参数、DevToken/DevID、个人主题配置、个人图片或密钥，相关字段均为空白/默认值，刷机后按下方说明自行填写。
@@ -131,4 +131,4 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 
 ## 云编译
 
-在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU AN7581 & AN7583 Firmware (Linux 7.4)` 即可，构建出的固件自动带上以上三块内容。
+在 GitHub 仓库 `reasuna0/OpenONU` 的 **`reasuna`** 分支上运行 Actions → `Build OpenONU Nokia XG-040G-MD Firmware (Linux 7.4)` 即可，工作流只编译 `nokia_xg-040g-md-ubi` 这一个 profile，构建出的固件自动带上以上三块内容。
