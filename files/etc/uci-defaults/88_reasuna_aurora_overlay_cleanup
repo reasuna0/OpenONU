@@ -1,0 +1,22 @@
+#!/bin/sh
+# The Aurora theme directory is listed in /etc/sysupgrade.conf, so after a
+# sysupgrade the previous installation's /www/luci-static/aurora tree is
+# restored on top of the freshly flashed rootfs. Files that an older theme
+# release also installed there then shadow the versions bundled in the new
+# firmware (for example patches/admin.css, which carries the OpenONU Live
+# Status Center fallback styles for Aurora, and main.css).
+# Drop overlay copies that differ from the bundled files so the firmware's
+# own versions take effect; user-added files (custom images, presets, ...)
+# are left untouched.
+
+[ -d /rom/www/luci-static/aurora ] || exit 0
+
+find /overlay/upper/www/luci-static/aurora -type f 2>/dev/null | while read -r f; do
+	rel="${f#/overlay/upper}"
+	[ -f "/rom$rel" ] || continue
+	if ! cmp -s "$f" "/rom$rel"; then
+		rm -f "$f"
+	fi
+done
+
+exit 0

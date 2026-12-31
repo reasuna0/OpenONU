@@ -116,9 +116,10 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 
 - 主题本体 `luci-theme-aurora 1.4.4`：`/www/luci-static/aurora/**`（CSS/fonts/images/patches）、`/usr/share/ucode/luci/template/themes/aurora/*`、`/www/luci-static/resources/{menu-aurora.js,router-aurora.js}`
 - `luci-app-aurora-config 1.2.5` + 中文包：`/usr/libexec/rpcd/luci.aurora`、`/usr/share/aurora/**`、`/usr/share/luci/menu.d/luci-app-aurora.json`、`/usr/share/rpcd/acl.d/luci-app-aurora.json`、`/www/luci-static/resources/{aurora,preload,utils,view/aurora}/**`、`/usr/lib/lua/luci/i18n/aurora-config.zh-cn.lmo`
-- `/www/luci-static/aurora/patches/admin.css`（遥测卡片 `--onu-*` 兜底样式）
+- `/www/luci-static/aurora/patches/admin.css`（OpenONU 三栏状态中心 / 遥测的 `--onu-*` 暗亮兜底样式）
 - `/etc/uci-defaults/86_reasuna_aurora`：首次启动把 LuCI 主题设为 Aurora（`luci.main.mediaurlbase=/luci-static/aurora` + `luci.themes.Aurora`）。
   - 不走覆盖整份 `/etc/config/luci` 的方式，避免冲掉上游以后新增的字段。
+- `/etc/uci-defaults/88_reasuna_aurora_overlay_cleanup`：升级后首启清理 `/overlay` 里与固件内置版本不一致的旧 Aurora 文件（`/www/luci-static/aurora` 在 `/etc/sysupgrade.conf` 保留名单里，旧主题文件会盖住新固件内置的 `patches/admin.css` / `main.css`），只删被固件接管的旧副本，用户自己加的图片、预设与 `/etc/aurora` 配置不动。
 - 仅包含主题本体与默认资源，不含个人主题配置、自定义图片与设备密钥；外观可在 LuCI 中自行调整。
 
 ---
