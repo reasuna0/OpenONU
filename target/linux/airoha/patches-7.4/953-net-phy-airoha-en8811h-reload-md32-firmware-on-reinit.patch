@@ -1,0 +1,32 @@
+From: ReAsuna <reasuna0@users.noreply.github.com>
+Subject: [PATCH] net: phy: airoha: reload EN8811H firmware on re-initialization
+
+en8811h_config_init() only issues a soft MCU restart (FW_CTRL_1 START)
+on every call after the first. On HSGMII 2500BASE-X links this can leave
+the SerDes path without a usable clock: the link reports 2500 Mb/s but
+the MAC receives no packets and the SoC PCS RX CDR never locks. A driver
+rebind reloads the MD32 firmware from .probe() and restores the link.
+
+Reload the MD32 firmware through the same sequence used by .probe()
+instead of the soft restart, for EN8811H only. The AN8811HB path is
+left unchanged.
+
+Signed-off-by: ReAsuna <reasuna0@users.noreply.github.com>
+---
+--- a/drivers/net/phy/air_en8811h.c
++++ b/drivers/net/phy/air_en8811h.c
+@@ -1340,7 +1340,13 @@
+ 
+ 	/* If restart happened in .probe(), no need to restart now */
+ 	if (priv->mcu_needs_restart) {
+-		ret = en8811h_restart_mcu(phydev);
++		/*
++		 * A soft MCU restart can leave the HSGMII SerDes path without
++		 * a usable clock. Reload the firmware exactly like .probe()
++		 * does so that every re-initialization starts from a known
++		 * state instead of relying on the running MCU image.
++		 */
++		ret = en8811h_load_firmware(phydev);
+ 		if (ret < 0)
+ 			return ret;
+ 	} else {

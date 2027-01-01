@@ -6,6 +6,7 @@
 2. **小翼管家 cloudsim 25 + LuCI 管理页**
 3. **Aurora 主题**
 4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 iStore feed 提供本体与依赖，并用配置启用）
+5. **内核补丁：EN8811H 二次初始化重载 MD32 固件（Linux 7.4）**
 
 > `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
@@ -129,6 +130,15 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 - `feeds.conf.default` 固定 iStore commit `326d21c5a9246f7828db4314349fb2483faf10b0`；该 feed 同时提供 `taskd`、`luci-lib-taskd`、`luci-lib-xterm` 依赖包
 - `configs/common.config` 启用 `luci-compat`、`luci-app-store` 及上述依赖；工作流带配置硬断言
 - 商店本体随 `nokia_xg-040g-md-ubi` 单机型固件编译；带内核模块的商店插件仍可能因 Linux 7.4 / AN7581 兼容性无法安装
+
+---
+
+## 5. 内核补丁：EN8811H 二次初始化重载 MD32 固件
+
+- 文件：`target/linux/airoha/patches-7.4/953-net-phy-airoha-en8811h-reload-md32-firmware-on-reinit.patch`
+- 改动：`drivers/net/phy/air_en8811h.c` 的 `en8811h_config_init()` 在 probe 之后的再次初始化路径中，原本只写 `FW_CTRL_1 START` 做 MCU 软重启；补丁改为调用 `en8811h_load_firmware()` 重载 MD32 固件，与 probe 流程一致。
+- 作用：避免二次初始化后 2500BASE-X / HSGMII 链路出现「链路 up 但只发不收、SoC PCS RX CDR 无法锁定」的问题。仅改 EN8811H，不影响 AN8811HB。
+- 配套：`949-net-pcs-airoha-recover-hsgmii-rx-lock.patch` 保留，作为 SoC 侧 PCS RX CDR 的兜底恢复逻辑。
 
 ---
 

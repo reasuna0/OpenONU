@@ -196,8 +196,9 @@ jobs:
           - **Branch overlays**: `files/` rootfs overlay from the `reasuna` branch (TR-069 intercept kit, cloudsim 25 LuCI page, Aurora theme)
 
           ### Key Upgrades & Fixes in This Release
-          - **Reasuna branch updates since previous release (`v20261230-r12`)**:
-            - **Fix stale Aurora theme files shadowing the bundled theme after sysupgrade**: `/www/luci-static/aurora` is listed in `/etc/sysupgrade.conf`, so sysupgrade restores the previous installation's theme tree on top of the freshly flashed rootfs. Old copies of files that the new firmware also ships (notably `patches/admin.css` with the OpenONU Live Status Center fallback styles, and `main.css`) then override the bundled ones, leaving the OpenONU telemetry module partially unstyled under Aurora. New first-boot script `files/etc/uci-defaults/88_reasuna_aurora_overlay_cleanup` removes overlay copies that differ from the bundled files under `/rom`, while user-added files (custom images/presets, `/etc/aurora` config) are kept.
+          - **Reasuna branch updates since previous release (`v20261231-r13`)**:
+            - **Fix EN8811H HSGMII link after PHY re-initialization**: `en8811h_config_init()` only issued a soft MCU restart (`FW_CTRL_1 START`) on re-initialization, which could leave the 2500BASE-X SerDes path without a usable clock (link reported up but MAC RX received no packets and SoC PCS RX CDR never locked). New Linux 7.4 patch `953-net-phy-airoha-en8811h-reload-md32-firmware-on-reinit.patch` reloads the MD32 firmware through the same path as `.probe()` instead; EN8811H only, AN8811HB unchanged.
+          - **Also included (shipped in `v20261231-r13`)**: first-boot script `files/etc/uci-defaults/88_reasuna_aurora_overlay_cleanup` removes stale overlay copies of bundled Aurora theme files (`patches/admin.css`, `main.css`) that shadowed the new firmware after sysupgrade.
           - **Also included (since `v20261229-r11`, shipped first in `v20261230-r12`)**: LuCI OpenONU Theme r8 unified 3-tab homepage Live Status Center + Aurora × OpenONU r8 adaptation (`patches/admin.css`, dark/light `--onu-*` tokens), Aurora theme 1.4.5, AN7581 internal GSW PHY polling fix (`747`), `airoha-pond` r10, AN7583 VSOL V2902A-S & PLOAM log fixes, and the Linux 7.4 Final stack.
 
           ### Supported Target
