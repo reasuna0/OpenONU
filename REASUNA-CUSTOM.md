@@ -7,6 +7,7 @@
 3. **Aurora 主题**
 4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 iStore feed 提供本体与依赖，并用配置启用）
 5. **内核补丁：EN8811H 二次初始化重载 MD32 固件（Linux 7.4）**
+6. **iStore 已安装应用随固件升级自动恢复**
 
 > `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
 > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
@@ -139,6 +140,22 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
 - 改动：`drivers/net/phy/air_en8811h.c` 的 `en8811h_config_init()` 在 probe 之后的再次初始化路径中，原本只写 `FW_CTRL_1 START` 做 MCU 软重启；补丁改为调用 `en8811h_load_firmware()` 重载 MD32 固件，与 probe 流程一致。
 - 作用：避免二次初始化后 2500BASE-X / HSGMII 链路出现「链路 up 但只发不收、SoC PCS RX CDR 无法锁定」的问题。仅改 EN8811H，不影响 AN8811HB。
 - 配套：`949-net-pcs-airoha-recover-hsgmii-rx-lock.patch` 保留，作为 SoC 侧 PCS RX CDR 的兜底恢复逻辑。
+
+---
+
+## 6. iStore 已安装应用随固件升级自动恢复
+
+- 新增文件：
+  - `/usr/libexec/istore-app-sync`：同步与恢复逻辑
+  - `/etc/init.d/istore-app-sync`：procd 服务（`START=99`）
+  - `/etc/uci-defaults/89_reasuna_istore_sync`：首次启动把 `/etc/istore/` 追加进 `/etc/sysupgrade.conf`，并启用/启动服务
+- 机制：
+  - `/etc/istore/app.list` 保存 iStore 已安装的 `app-meta-*` 应用列表，并由 sysupgrade 保留；
+  - 服务运行期间每 30 秒对比 `/lib/apk/packages/app-meta-*.list`，仅在列表变化时更新 `/etc/istore/app.list`；
+  - sysupgrade 后首次开机若发现清单中的应用缺失，等 WAN 可用后执行 `is-opkg update`，并逐个 `is-opkg install app-meta-*` 自动重装；
+  - Lucky 额外保留 `sysupgrade` 恢复出来的 `/usr/bin/lucky` 与 `/etc/init.d/lucky`，避免被 iStore feed 里的旧版 lucky 覆盖导致配置无法解密；恢复后自动重启服务；
+  - 失败与安装日志写入 `logread -t istore-app-sync` 与 `/tmp/istore-app-sync-install.log`。
+- 限制：只恢复 iStore 的 apk 轻量备份清单（应用包与依赖）；应用数据仍由各应用自身配置决定（`/etc/config/` 默认随 sysupgrade 保留，外置数据盘不受影响）。
 
 ---
 

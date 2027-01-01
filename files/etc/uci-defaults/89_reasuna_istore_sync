@@ -1,0 +1,14 @@
+#!/bin/sh
+# Preserve iStore-installed applications across sysupgrade.
+
+touch /etc/sysupgrade.conf
+grep -qxF '/etc/istore/' /etc/sysupgrade.conf || \
+	echo '/etc/istore/' >> /etc/sysupgrade.conf
+
+if [ -f /etc/init.d/istore-app-sync ]; then
+	chmod 0755 /etc/init.d/istore-app-sync
+	/etc/init.d/istore-app-sync enable
+	/etc/init.d/istore-app-sync start
+fi
+
+exit 0

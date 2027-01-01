@@ -1,0 +1,166 @@
+#!/bin/sh
+# Keep iStore-installed apps across sysupgrade.
+#
+# /etc/istore/app.list is preserved by /etc/sysupgrade.conf. After a
+# sysupgrade, wait for WAN and reinstall missing app-meta-* packages via
+# is-opkg. During normal operation, keep app.list in sync with the
+# currently installed app-meta-* packages.
+
+LIST=/etc/istore/app.list
+PKGDIR=/lib/apk/packages
+LOG_TAG=istore-app-sync
+INSTALL_LOG=/tmp/istore-app-sync-install.log
+INTERVAL=30
+
+log() {
+	logger -t "$LOG_TAG" "$*"
+}
+
+installed_app_list() {
+	(
+		cd "$PKGDIR" 2>/dev/null || exit 0
+		for f in app-meta-*.list; do
+			[ -f "$f" ] || continue
+			echo "${f%.list}"
+		done
+	) | sort -u
+}
+
+has_missing_apps() {
+	[ -s "$LIST" ] || return 1
+	while IFS= read -r app; do
+		[ -n "$app" ] || continue
+		[ -f "$PKGDIR/$app.list" ] || return 0
+	done < "$LIST"
+	return 1
+}
+
+refresh_app_list() {
+	local tmp
+	tmp="/tmp/istore-app.list.$$"
+	installed_app_list > "$tmp"
+	if ! cmp -s "$tmp" "$LIST" 2>/dev/null; then
+		mkdir -p /etc/istore
+		cp "$tmp" "$LIST"
+		sync
+		log "updated app list: $(tr '\n' ' ' < "$LIST")"
+	fi
+	rm -f "$tmp"
+}
+
+wait_for_network() {
+	local i=0
+	while [ "$i" -lt 60 ]; do
+		if ip route 2>/dev/null | grep -q '^default' && \
+		   nslookup istore.istoreos.com >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 5
+		i=$((i + 1))
+	done
+	return 1
+}
+
+save_lucky_overrides() {
+	rm -f /tmp/istore-lucky.bin /tmp/istore-lucky.init
+	[ -s /usr/bin/lucky ] && cp /usr/bin/lucky /tmp/istore-lucky.bin
+	[ -f /etc/init.d/lucky ] && cp /etc/init.d/lucky /tmp/istore-lucky.init
+}
+
+restore_lucky_overrides() {
+	# The iStore feed ships an older lucky binary that cannot decrypt
+	# newer config files. Keep the binary/init restored by sysupgrade.
+	if [ -s /tmp/istore-lucky.bin ]; then
+		cp /tmp/istore-lucky.bin /usr/bin/lucky
+		chmod 0755 /usr/bin/lucky
+		log "restored previous lucky binary"
+	fi
+	if [ -s /tmp/istore-lucky.init ]; then
+		cp /tmp/istore-lucky.init /etc/init.d/lucky
+		chmod 0755 /etc/init.d/lucky
+	fi
+	rm -f /tmp/istore-lucky.bin /tmp/istore-lucky.init
+	if [ -x /etc/init.d/lucky ] && grep -qx 'app-meta-lucky' "$LIST" 2>/dev/null; then
+		/etc/init.d/lucky enable >/dev/null 2>&1
+		/etc/init.d/lucky restart >/dev/null 2>&1
+	fi
+}
+
+install_missing_apps() {
+	local app failed=0 save_lucky=0
+	if [ -s "$LIST" ] && grep -qx 'app-meta-lucky' "$LIST" && \
+	   [ ! -f "$PKGDIR/app-meta-lucky.list" ]; then
+		save_lucky=1
+		save_lucky_overrides
+	fi
+
+	: > "$INSTALL_LOG"
+	log "restoring missing iStore apps: $(tr '\n' ' ' < "$LIST")"
+	if ! is-opkg update >>"$INSTALL_LOG" 2>&1; then
+		log "is-opkg update failed"
+	fi
+
+	while IFS= read -r app; do
+		[ -n "$app" ] || continue
+		case "$app" in
+			app-meta-*) ;;
+			*) continue ;;
+		esac
+		[ -f "$PKGDIR/$app.list" ] && continue
+		log "installing $app"
+		if is-opkg install "$app" >>"$INSTALL_LOG" 2>&1; then
+			log "installed $app"
+		else
+			log "failed to install $app"
+			failed=1
+		fi
+	done < "$LIST"
+
+	if [ "$save_lucky" = 1 ]; then
+		restore_lucky_overrides
+	fi
+	return "$failed"
+}
+
+if [ "$1" = "--check" ]; then
+	echo "app.list:"
+	cat "$LIST" 2>/dev/null
+	echo "installed:"
+	installed_app_list
+	if has_missing_apps; then
+		echo "missing: yes"
+	else
+		echo "missing: no"
+	fi
+	exit 0
+fi
+
+log "started"
+restore_failed=0
+if has_missing_apps; then
+	for attempt in 1 2 3; do
+		if wait_for_network; then
+			install_missing_apps
+			has_missing_apps || break
+		else
+			log "network not ready (attempt $attempt)"
+		fi
+		sleep 30
+	done
+	if has_missing_apps; then
+		restore_failed=1
+		log "some iStore apps are still missing; keeping $LIST for next boot"
+	fi
+else
+	refresh_app_list
+fi
+
+while :; do
+	if [ "$restore_failed" = 0 ]; then
+		refresh_app_list
+	elif ! has_missing_apps; then
+		restore_failed=0
+		refresh_app_list
+	fi
+	sleep "$INTERVAL"
+done
