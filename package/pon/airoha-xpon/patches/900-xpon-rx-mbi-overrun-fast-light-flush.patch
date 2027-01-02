@@ -112,7 +112,7 @@ index 96617cf8..16844331 100644
  	                        msecs_to_jiffies(
 -	                                AIROHA_XGPON_RX_MBI_OVERRUN_WINDOW_MS)))
 +	                                READ_ONCE(xgpon_rx_overrun_window_ms))))
-+		return false;
+ 		return false;
 +
 +	if (!xpon->stats.rx_mbi_overrun_light_tried &&
 +	    READ_ONCE(xgpon_rx_overrun_light_flush)) {
