@@ -1,0 +1,183 @@
+diff --git a/.github/workflows/build-firmware.yml b/.github/workflows/build-firmware.yml
+index 8ef9b17..ce8ccd8 100644
+--- a/.github/workflows/build-firmware.yml
++++ b/.github/workflows/build-firmware.yml
+@@ -196,10 +196,9 @@ jobs:
+           - **Branch overlays**: `files/` rootfs overlay from the `reasuna` branch (TR-069 intercept kit, cloudsim 25 LuCI page, Aurora theme)
+ 
+           ### Key Upgrades & Fixes in This Release
+-          - **Reasuna branch updates since previous release (`v20261231-r13`)**:
+-            - **Fix EN8811H HSGMII link after PHY re-initialization**: `en8811h_config_init()` only issued a soft MCU restart (`FW_CTRL_1 START`) on re-initialization, which could leave the 2500BASE-X SerDes path without a usable clock (link reported up but MAC RX received no packets and SoC PCS RX CDR never locked). New Linux 7.4 patch `953-net-phy-airoha-en8811h-reload-md32-firmware-on-reinit.patch` reloads the MD32 firmware through the same path as `.probe()` instead; EN8811H only, AN8811HB unchanged.
+-            - **Auto-restore iStore-installed apps after sysupgrade**: new `istore-app-sync` procd service keeps `/etc/istore/app.list` (preserved via `/etc/sysupgrade.conf`) in sync with installed `app-meta-*` packages, and on first boot after an upgrade waits for WAN then reinstalls missing apps via `is-opkg update` + `is-opkg install app-meta-*`. A previously preserved `/usr/bin/lucky` and `/etc/init.d/lucky` are restored after package install so the feed's older lucky binary does not overwrite the working one.
+-          - **Also included (shipped in `v20261231-r13`)**: first-boot script `files/etc/uci-defaults/88_reasuna_aurora_overlay_cleanup` removes stale overlay copies of bundled Aurora theme files (`patches/admin.css`, `main.css`) that shadowed the new firmware after sysupgrade.
++          - **Reasuna branch updates since previous release (`v20270101-r15`)**:
++            - **Experimental XG-PON RX MBI FIFO overrun recovery (test build)**: shorten the O5 RX MBI FIFO overrun observation window from 5000 ms to 500 ms (`xgpon_rx_overrun_window_ms` module parameter), try a best-effort RX MBI stop/clear/release (`xgpon_rx_overrun_light_flush`) that keeps the MAC epoch and O5 registration, and fall back to the existing full XG-PON MAC epoch reset if overruns continue. This is a recovery-strategy experiment, not a confirmed root-cause fix.
++          - **Also included (shipped in `v20270101-r15`)**: EN8811H HSGMII second-init MD32 firmware reload (`953-net-phy-airoha-en8811h-reload-md32-firmware-on-reinit.patch`), iStore installed-app auto-restore after sysupgrade, and first-boot cleanup of stale Aurora overlay files.
+           - **Also included (since `v20261229-r11`, shipped first in `v20261230-r12`)**: LuCI OpenONU Theme r8 unified 3-tab homepage Live Status Center + Aurora × OpenONU r8 adaptation (`patches/admin.css`, dark/light `--onu-*` tokens), Aurora theme 1.4.5, AN7581 internal GSW PHY polling fix (`747`), `airoha-pond` r10, AN7583 VSOL V2902A-S & PLOAM log fixes, and the Linux 7.4 Final stack.
+ 
+           ### Supported Target
+diff --git a/REASUNA-CUSTOM.md b/REASUNA-CUSTOM.md
+index 695136c..02a1c38 100644
+--- a/REASUNA-CUSTOM.md
++++ b/REASUNA-CUSTOM.md
+@@ -8,6 +8,7 @@
+ 4. **iStore 应用商店（仅 XG-040G-MD 构建）**（通过固定 commit 的 iStore feed 提供本体与依赖，并用配置启用）
+ 5. **内核补丁：EN8811H 二次初始化重载 MD32 固件（Linux 7.4）**
+ 6. **iStore 已安装应用随固件升级自动恢复**
++7. **XG-PON RX MBI FIFO overrun 快速恢复实验（Linux 7.4）**
+ 
+ > `files/` 对矩阵内设备生效（当前工作流仅编译 Nokia XG-040G-MD / `nokia_xg-040g-md-ubi`，AN7581，aarch64）；cloudsim / tr069d 二进制为 aarch64。
+ > 本分支把上游 `.gitignore` 里的 `/files` 这一行去掉了，以便 git 跟踪 overlay 文件。
+@@ -159,6 +160,16 @@ cloudsim 需要的两个 ID（DevToken / DevID）来自**旧光猫**的 cloudcli
+ 
+ ---
+ 
++## 7. XG-PON RX MBI FIFO overrun 快速恢复实验
++
++- 文件：`package/pon/airoha-xpon/src/airoha-xpon-xgpon.c`、`package/pon/airoha-xpon/src/airoha-xpon-private.h`
++- 改动：
++  - 将 O5 状态下 RX MBI FIFO overrun 风暴的观察窗口从 5000 ms 缩短为 500 ms（模块参数 `xgpon_rx_overrun_window_ms` 可在运行时调整）。
++  - 达到阈值后先尝试轻量恢复（模块参数 `xgpon_rx_overrun_light_flush`，默认开启）：只停止 RX MBI 接口约 1 ms，清除 `FIFO_ERR_STS` 后重新释放，尽量保持当前 XG-PON MAC epoch、O5 注册和 `pon0` carrier；若窗口内仍持续 overrun，再回退到原有的完整 XG-PON MAC epoch reset。
++- 作用与边界：用于缩短 overrun 风暴造成的恢复时间，并验证轻量 MBI RX flush 能否在不掉线的情况下清除异常；这是恢复策略实验，不改变上游对 overrun 根因的处理，也不替代完整 reset 兜底。
++
++---
++
+ ## 首次刷机后需要做的事（仅全新刷机时）
+ 
+ 1. 进入 LuCI（已默认 Aurora 主题）
+diff --git a/package/pon/airoha-xpon/src/airoha-xpon-private.h b/package/pon/airoha-xpon/src/airoha-xpon-private.h
+index 49a8c8d..6c9073c 100644
+--- a/package/pon/airoha-xpon/src/airoha-xpon-private.h
++++ b/package/pon/airoha-xpon/src/airoha-xpon-private.h
+@@ -202,6 +202,8 @@ struct airoha_xpon_stats {
+ 	unsigned long rx_mbi_overrun_cooldown_until;
+ 	bool rx_mbi_overrun_active;
+ 	bool rx_mbi_overrun_cooldown_active;
++	bool rx_mbi_overrun_light_tried;
++	unsigned int rx_mbi_overrun_light_count;
+ 	unsigned int tx_late_error_count;
+ 	unsigned int tx_resync_count;
+ 	unsigned int tx_resync_failure_count;
+@@ -372,7 +374,7 @@ struct airoha_xpon {
+  * Recover from sustained O5 RX MBI FIFO overrun storms without resetting on
+  * isolated single-IRQ spikes.
+  */
+-#define AIROHA_XGPON_RX_MBI_OVERRUN_WINDOW_MS   5000
++#define AIROHA_XGPON_RX_MBI_OVERRUN_WINDOW_MS   500
+ #define AIROHA_XGPON_RX_MBI_OVERRUN_QUIET_MS    1000
+ #define AIROHA_XGPON_RX_MBI_OVERRUN_MIN_EVENTS  10
+ #define AIROHA_XGPON_RX_MBI_OVERRUN_COOLDOWN_MS 60000
+diff --git a/package/pon/airoha-xpon/src/airoha-xpon-xgpon.c b/package/pon/airoha-xpon/src/airoha-xpon-xgpon.c
+index 96617cf..1684433 100644
+--- a/package/pon/airoha-xpon/src/airoha-xpon-xgpon.c
++++ b/package/pon/airoha-xpon/src/airoha-xpon-xgpon.c
+@@ -24,6 +24,19 @@ MODULE_PARM_DESC(
+ 	xgpon_rx_overrun_recovery,
+ 	"Reset the XG-PON MAC epoch when O5 RX MBI FIFO overrun storms persist");
+ 
++static bool xgpon_rx_overrun_light_flush = true;
++module_param(xgpon_rx_overrun_light_flush, bool, 0644);
++MODULE_PARM_DESC(
++	xgpon_rx_overrun_light_flush,
++	"Try a stop/clear/release of the RX MBI interface before resetting the XG-PON MAC epoch");
++
++static unsigned int xgpon_rx_overrun_window_ms =
++	AIROHA_XGPON_RX_MBI_OVERRUN_WINDOW_MS;
++module_param(xgpon_rx_overrun_window_ms, uint, 0644);
++MODULE_PARM_DESC(
++	xgpon_rx_overrun_window_ms,
++	"Observation window in milliseconds before RX MBI FIFO overrun recovery runs");
++
+ static void airoha_xpon_xgpon_reset_rx_overrun_window(struct airoha_xpon *xpon)
+ {
+ 	u32 total = READ_ONCE(xpon->stats.rx_mbi_header_overrun_irq_count) +
+@@ -34,6 +47,7 @@ static void airoha_xpon_xgpon_reset_rx_overrun_window(struct airoha_xpon *xpon)
+ 	xpon->stats.rx_mbi_overrun_since = 0;
+ 	xpon->stats.rx_mbi_overrun_last_event = 0;
+ 	xpon->stats.rx_mbi_overrun_active = false;
++	xpon->stats.rx_mbi_overrun_light_tried = false;
+ }
+ 
+ static void airoha_xpon_xgpon_release_mac_interfaces(struct airoha_xpon *xpon)
+@@ -674,6 +688,38 @@ void airoha_xpon_xgpon_stop_rx(struct airoha_xpon *xpon)
+ 	xpon->lifecycle = AIROHA_XPON_WAIT_OPTICAL_SIGNAL;
+ }
+ 
++/*
++ * Best-effort recovery that leaves the XG-PON MAC epoch and O5 registration
++ * intact. Stopping only the RX MBI interface drains the stalled MAC->GDM path;
++ * clearing FIFO_ERR_STS after a short quiescent interval and releasing MBI RX
++ * lets the data path resume without dropping carrier. If overruns continue,
++ * the caller escalates to a full MAC epoch reset.
++ */
++static void airoha_xpon_xgpon_light_flush_rx_mbi(struct airoha_xpon *xpon)
++{
++	u32 before, after;
++	int ret;
++
++	before = airoha_xgpon_read(xpon, AIROHA_XGPON_FIFO_ERR_STS);
++	ret = airoha_xpon_xgpon_set_tx_interface_stop(
++		xpon, AIROHA_XGPON_MBI_RX_STOP, AIROHA_XGPON_MBI_RX_STOP_DONE,
++		true);
++	if (ret)
++		dev_warn(xpon->dev,
++			 "RX MBI stop timed out during light flush: %d\n", ret);
++	usleep_range(1000, 1500);
++	airoha_xgpon_write(xpon, AIROHA_XGPON_FIFO_ERR_STS, U32_MAX);
++	airoha_xpon_xgpon_set_tx_interface_stop(
++		xpon, AIROHA_XGPON_MBI_RX_STOP, AIROHA_XGPON_MBI_RX_STOP_DONE,
++		false);
++	usleep_range(1000, 1500);
++	after = airoha_xgpon_read(xpon, AIROHA_XGPON_FIFO_ERR_STS);
++	dev_info(xpon->dev,
++	         "light RX MBI flush %s (FIFO_ERR_STS 0x%08x -> 0x%08x)\n",
++	         ret ? "finished with stop timeout" : "completed", before,
++	         after);
++}
++
+ void airoha_xpon_xgpon_restart_mac(struct airoha_xpon *xpon, const char *reason)
+ {
+ 	airoha_xpon_xgpon_counters_update(xpon);
+@@ -819,6 +865,14 @@ airoha_xpon_xgpon_check_rx_mbi_overrun_locked(struct airoha_xpon *xpon)
+ 		return false;
+ 	}
+ 
++	/* Forget a past light-flush attempt once the line stays quiet. */
++	if (xpon->stats.rx_mbi_overrun_light_tried &&
++	    !xpon->stats.rx_mbi_overrun_active &&
++	    time_after(now, xpon->stats.rx_mbi_overrun_last_event +
++	                        msecs_to_jiffies(
++	                                AIROHA_XGPON_RX_MBI_OVERRUN_QUIET_MS)))
++		xpon->stats.rx_mbi_overrun_light_tried = false;
++
+ 	if (xpon->stats.rx_mbi_overrun_cooldown_active &&
+ 	    time_after_eq(now, xpon->stats.rx_mbi_overrun_cooldown_until))
+ 		xpon->stats.rx_mbi_overrun_cooldown_active = false;
+@@ -847,8 +901,26 @@ airoha_xpon_xgpon_check_rx_mbi_overrun_locked(struct airoha_xpon *xpon)
+ 	    time_before(now,
+ 	                xpon->stats.rx_mbi_overrun_since +
+ 	                        msecs_to_jiffies(
+-	                                AIROHA_XGPON_RX_MBI_OVERRUN_WINDOW_MS)))
++	                                READ_ONCE(xgpon_rx_overrun_window_ms))))
++		return false;
++
++	if (!xpon->stats.rx_mbi_overrun_light_tried &&
++	    READ_ONCE(xgpon_rx_overrun_light_flush)) {
++		xpon->stats.rx_mbi_overrun_light_tried = true;
++		xpon->stats.rx_mbi_overrun_light_count++;
++		dev_warn(
++			xpon->dev,
++			"sustained O5 RX MBI FIFO overrun storm (%u events over %u ms); trying light MBI RX flush (%u)\n",
++			xpon->stats.rx_mbi_overrun_window_events,
++			jiffies_to_msecs(now - xpon->stats.rx_mbi_overrun_since),
++			xpon->stats.rx_mbi_overrun_light_count);
++		airoha_xpon_xgpon_light_flush_rx_mbi(xpon);
++		airoha_xpon_xgpon_reset_rx_overrun_window(xpon);
++		/* A fresh window decides whether to escalate to a full reset. */
++		xpon->stats.rx_mbi_overrun_light_tried = true;
++		xpon->stats.rx_mbi_overrun_last_event = now;
+ 		return false;
++	}
+ 
+ 	xpon->stats.rx_mbi_overrun_recovery_count++;
+ 	xpon->stats.rx_mbi_overrun_cooldown_active = true;

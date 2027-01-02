@@ -1,0 +1,33 @@
+name: tmp-apply-overrun
+
+on:
+  push:
+    branches: [reasuna]
+    paths:
+      - .github/workflows/tmp-apply-overrun.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: reasuna
+          fetch-depth: 0
+      - name: Apply experiment patch and dispatch build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git apply --check overrun-mbi.patch
+          git apply overrun-mbi.patch
+          git rm -q overrun-mbi.patch .github/workflows/tmp-apply-overrun.yml
+          git add -A
+          git commit -m "xpon: add fast light RX MBI flush for overrun storms"
+          git push origin HEAD:reasuna
+          gh workflow run build-firmware.yml --ref reasuna
