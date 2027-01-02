@@ -1,0 +1,27 @@
+name: tmp-dispatch
+
+on:
+  push:
+    branches: [reasuna]
+    paths:
+      - .github/workflows/tmp-dispatch.yml
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove temporary dispatch helper and start build
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner, repo = context.repo.repo, branch = 'reasuna';
+            const p = '.github/workflows/tmp-dispatch.yml';
+            const {data} = await github.rest.repos.getContent({owner, repo, path: p, ref: branch});
+            await github.rest.repos.deleteFile({owner, repo, path: p, sha: data.sha, branch, message: 'ci: remove temporary dispatch helper'});
+            const {data: b} = await github.rest.repos.getBranch({owner, repo, branch});
+            await github.rest.actions.createWorkflowDispatch({owner, repo, workflow_id: 'build-firmware.yml', ref: branch});
+            core.info('dispatched build-firmware.yml on ' + branch + ' @ ' + b.commit.sha);
